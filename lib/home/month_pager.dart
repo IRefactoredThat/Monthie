@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
 import 'package:monthie/home/weekday_labels.dart';
@@ -17,20 +18,13 @@ class _MonthPagerState extends State<MonthPager> {
   static const _pageDuration = Duration(milliseconds: 300);
   static const _pageCurve = Curves.easeOut;
 
-  static int monthToIndex(DateTime date) =>
-      date.year * DateTime.monthsPerYear + date.month - 1;
-  static DateTime indexToMonth(int index) => DateTime(
-    index ~/ DateTime.monthsPerYear,
-    index % DateTime.monthsPerYear + 1,
-  );
-
   final _pageController = PageController(
-    initialPage: monthToIndex(DateTime.now()),
+    initialPage: MonthGrid.monthToIndex(DateTime.now()),
   );
 
   /// The month of the page that is mostly visible.
   late final _shownMonth = ValueNotifier<DateTime>(
-    indexToMonth(_pageController.initialPage),
+    MonthGrid.indexToMonth(_pageController.initialPage),
   );
 
   @override
@@ -61,9 +55,10 @@ class _MonthPagerState extends State<MonthPager> {
             child: PageView.builder(
               controller: _pageController,
               itemCount: 9999 * DateTime.monthsPerYear,
-              onPageChanged: (index) => _shownMonth.value = indexToMonth(index),
+              onPageChanged: (index) =>
+                  _shownMonth.value = MonthGrid.indexToMonth(index),
               itemBuilder: (context, index) => MonthView(
-                month: indexToMonth(index),
+                month: MonthGrid.indexToMonth(index),
                 selectedDate: widget.selectedDate,
                 onDaySelected: _selectDay,
               ),
@@ -83,7 +78,7 @@ class _MonthPagerState extends State<MonthPager> {
   void _selectDay(DateTime date) {
     widget.selectedDate.value = date;
     _pageController.animateToPage(
-      monthToIndex(date),
+      MonthGrid.monthToIndex(date),
       duration: _pageDuration,
       curve: _pageCurve,
     );
