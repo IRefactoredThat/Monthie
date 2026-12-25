@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,9 +29,20 @@ class MonthView extends StatelessWidget {
       children: [
         Padding(
           padding: const .fromLTRB(0, 20, 0, 20),
-          child: Text(
-            DateFormat.MMMM().format(month),
-            textScaler: const TextScaler.linear(3),
+          child: Column(
+            children: [
+              Text(
+                DateFormat.MMMM().format(month),
+                textScaler: const TextScaler.linear(3.5),
+              ),
+              Padding(
+                padding: .fromLTRB(0, 12, 0, 0),
+                child: Text(
+                  month.year.toString(),
+                  textScaler: const TextScaler.linear(1.5),
+                ),
+              ),
+            ],
           ),
         ),
         Padding(

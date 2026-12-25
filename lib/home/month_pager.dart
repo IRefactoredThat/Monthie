@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/home/month_view.dart';
 
-/// The current year's months, one per page.
 class MonthPager extends StatefulWidget {
   const MonthPager({super.key, required this.selectedDate});
 
@@ -13,8 +12,16 @@ class MonthPager extends StatefulWidget {
 }
 
 class _MonthPagerState extends State<MonthPager> {
-  final _year = DateTime.now().year;
-  final _pageController = PageController(initialPage: DateTime.now().month - 1);
+  static int monthToIndex(DateTime date) =>
+      date.year * DateTime.monthsPerYear + date.month - 1;
+  static DateTime indexToMonth(int index) => DateTime(
+    index ~/ DateTime.monthsPerYear,
+    index % DateTime.monthsPerYear + 1,
+  );
+
+  final _pageController = PageController(
+    initialPage: monthToIndex(DateTime.now()),
+  );
 
   @override
   void dispose() {
@@ -30,9 +37,9 @@ class _MonthPagerState extends State<MonthPager> {
           .copyWith(dragDevices: {.touch, .mouse, .trackpad, .stylus}),
       child: PageView.builder(
         controller: _pageController,
-        itemCount: DateTime.monthsPerYear,
+        itemCount: 9999 * DateTime.monthsPerYear,
         itemBuilder: (context, index) => MonthView(
-          month: DateTime(_year, index + 1),
+          month: indexToMonth(index),
           selectedDate: widget.selectedDate,
           onDaySelected: _selectDay,
         ),
@@ -42,14 +49,10 @@ class _MonthPagerState extends State<MonthPager> {
 
   void _selectDay(DateTime date) {
     widget.selectedDate.value = date;
-
-    // Go to that day's month, if the calendar has a page for it.
-    if (date.year == _year) {
-      _pageController.animateToPage(
-        date.month - 1,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    }
+    _pageController.animateToPage(
+      monthToIndex(date),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
   }
 }
