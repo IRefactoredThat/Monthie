@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/month_pager.dart';
+import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
+import 'package:monthie/home/weekday_labels.dart';
 
 void main() {
   final today = DateUtils.dateOnly(DateTime.now());
@@ -20,8 +22,15 @@ void main() {
   );
 
   // Fails if more than one month is visible, so it also checks that the pager has settled.
-  DateTime shownMonth(WidgetTester tester) =>
-      tester.widget<MonthView>(find.byType(MonthView)).month;
+  DateTime shownMonth(WidgetTester tester) {
+    final month = tester.widget<MonthView>(find.byType(MonthView)).month;
+    expect(
+      tester.widget<MonthHeader>(find.byType(MonthHeader)).month,
+      month,
+      reason: 'the header shows the month of the grid',
+    );
+    return month;
+  }
 
   Future<void> swipe(WidgetTester tester, {required bool forward}) async {
     await tester.fling(
@@ -114,5 +123,29 @@ void main() {
 
     // Only the shown month changes.
     expect(selectedDate.value, today);
+  });
+
+  testWidgets('only the grid moves while swiping', (tester) async {
+    await pumpPager(tester);
+    final headerPosition = tester.getTopLeft(find.byType(MonthHeader));
+    final labelsPosition = tester.getTopLeft(find.byType(WeekdayLabels));
+    final gridPosition = tester.getTopLeft(find.byType(MonthView));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)),
+    );
+    await gesture.moveBy(const Offset(-50, 0));
+    await gesture.moveBy(const Offset(-100, 0));
+    await tester.pump();
+
+    expect(tester.getTopLeft(find.byType(MonthHeader)), headerPosition);
+    expect(tester.getTopLeft(find.byType(WeekdayLabels)), labelsPosition);
+    expect(
+      tester.getTopLeft(find.byType(MonthView).first).dx,
+      lessThan(gridPosition.dx),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 }

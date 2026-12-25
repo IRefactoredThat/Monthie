@@ -17,21 +17,12 @@ void main() {
             month: month,
             selectedDate: selectedDate,
             onDaySelected: (_) {},
-            onPreviousMonth: () {},
-            onNextMonth: () {},
           ),
         ),
       ),
     );
     return tester.widgetList<DayCell>(find.byType(DayCell)).toList();
   }
-
-  testWidgets('shows the name and year of the month', (tester) async {
-    await pumpMonth(tester, DateTime(2026, 12));
-
-    expect(find.text('December'), findsOneWidget);
-    expect(find.text('2026'), findsOneWidget);
-  });
 
   testWidgets('starts on the Monday on or before the first day', (
     tester,
