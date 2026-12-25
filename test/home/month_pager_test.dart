@@ -1,0 +1,101 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:monthie/home/day_cell.dart';
+import 'package:monthie/home/month_pager.dart';
+import 'package:monthie/home/month_view.dart';
+
+void main() {
+  final today = DateUtils.dateOnly(DateTime.now());
+  final thisMonth = DateTime(today.year, today.month);
+
+  late ValueNotifier<DateTime> selectedDate;
+
+  setUp(() => selectedDate = ValueNotifier(today));
+  tearDown(() => selectedDate.dispose());
+
+  Future<void> pumpPager(WidgetTester tester) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(body: MonthPager(selectedDate: selectedDate)),
+    ),
+  );
+
+  // Fails if more than one month is visible, so it also checks that the pager has settled.
+  DateTime shownMonth(WidgetTester tester) =>
+      tester.widget<MonthView>(find.byType(MonthView)).month;
+
+  Future<void> swipe(WidgetTester tester, {required bool forward}) async {
+    await tester.fling(
+      find.byType(PageView),
+      Offset(forward ? -300 : 300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapDay(WidgetTester tester, DateTime date) async {
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) => widget is DayCell && widget.date == date,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('opens on the current month', (tester) async {
+    await pumpPager(tester);
+
+    expect(shownMonth(tester), thisMonth);
+  });
+
+  for (final forward in [true, false]) {
+    testWidgets(
+      'swiping ${forward ? 'forward' : 'back'} shows each month in order',
+      (tester) async {
+        await pumpPager(tester);
+
+        // More than a year, so it passes December and January in any month it runs.
+        for (var i = 1; i <= 13; i++) {
+          await swipe(tester, forward: forward);
+
+          final offset = forward ? i : -i;
+          expect(
+            shownMonth(tester),
+            DateTime(thisMonth.year, thisMonth.month + offset),
+          );
+        }
+      },
+    );
+  }
+
+  testWidgets('selecting a day in another year stays on its month', (
+    tester,
+  ) async {
+    await pumpPager(tester);
+    final january = DateTime(today.year + 1);
+    while (shownMonth(tester) != january) {
+      await swipe(tester, forward: true);
+    }
+
+    final day = DateTime(january.year, january.month, 15);
+    await tapDay(tester, day);
+
+    expect(selectedDate.value, day);
+    expect(shownMonth(tester), january);
+
+    await swipe(tester, forward: false);
+    expect(shownMonth(tester), DateTime(today.year, 12));
+  });
+
+  testWidgets('selecting a day of the next month shows that month', (
+    tester,
+  ) async {
+    await pumpPager(tester);
+    final nextMonth = DateTime(thisMonth.year, thisMonth.month + 1);
+
+    // Six weeks always include the first day of the next month.
+    await tapDay(tester, nextMonth);
+
+    expect(selectedDate.value, nextMonth);
+    expect(shownMonth(tester), nextMonth);
+  });
+}
