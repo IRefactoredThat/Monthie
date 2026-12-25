@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
+import 'package:monthie/home/weekday_labels.dart';
 
 class MonthPager extends StatefulWidget {
   const MonthPager({super.key, required this.selectedDate});
@@ -26,29 +28,49 @@ class _MonthPagerState extends State<MonthPager> {
     initialPage: monthToIndex(DateTime.now()),
   );
 
+  /// The month of the page that is mostly visible.
+  late final _shownMonth = ValueNotifier<DateTime>(
+    indexToMonth(_pageController.initialPage),
+  );
+
   @override
   void dispose() {
+    _shownMonth.dispose();
     _pageController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ScrollConfiguration(
-      // Desktop ignores mouse dragging unless we allow it.
-      behavior: ScrollConfiguration.of(context)
-          .copyWith(dragDevices: {.touch, .mouse, .trackpad, .stylus}),
-      child: PageView.builder(
-        controller: _pageController,
-        itemCount: 9999 * DateTime.monthsPerYear,
-        itemBuilder: (context, index) => MonthView(
-          month: indexToMonth(index),
-          selectedDate: widget.selectedDate,
-          onDaySelected: _selectDay,
-          onPreviousMonth: _showPreviousMonth,
-          onNextMonth: _showNextMonth,
+    return Column(
+      children: [
+        ValueListenableBuilder(
+          valueListenable: _shownMonth,
+          builder: (context, month, child) => MonthHeader(
+            month: month,
+            onPreviousMonth: _showPreviousMonth,
+            onNextMonth: _showNextMonth,
+          ),
         ),
-      ),
+        const WeekdayLabels(),
+        Expanded(
+          child: ScrollConfiguration(
+            // Desktop ignores mouse dragging unless we allow it.
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(dragDevices: {.touch, .mouse, .trackpad, .stylus}),
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: 9999 * DateTime.monthsPerYear,
+              onPageChanged: (index) => _shownMonth.value = indexToMonth(index),
+              itemBuilder: (context, index) => MonthView(
+                month: indexToMonth(index),
+                selectedDate: widget.selectedDate,
+                onDaySelected: _selectDay,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
