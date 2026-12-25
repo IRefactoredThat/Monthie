@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
 
@@ -12,6 +13,9 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  final _pageControler = PageController(
+    initialPage: MonthGrid.monthToIndex(DateTime.now()),
+  );
   final _selectedDate = ValueNotifier<DateTime>(
     DateUtils.dateOnly(DateTime.now()),
   );
@@ -30,9 +34,16 @@ class _MyHomePageState extends State<MyHomePage> {
     ],
   };
 
+  void _showToday() {
+    final today = DateUtils.dateOnly(DateTime.now());
+    _selectedDate.value = today;
+    _pageControler.jumpToPage(MonthGrid.monthToIndex(today));
+  }
+
   @override
   void dispose() {
     _selectedDate.dispose();
+    _pageControler.dispose();
     super.dispose();
   }
 
@@ -42,10 +53,22 @@ class _MyHomePageState extends State<MyHomePage> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(widget.title),
+        actions: [
+          IconButton(
+            onPressed: _showToday,
+            icon: Icon(Icons.date_range_rounded),
+          ),
+        ],
       ),
       body: Column(
         children: [
-          Expanded(flex: 2, child: MonthPager(selectedDate: _selectedDate)),
+          Expanded(
+            flex: 2,
+            child: MonthPager(
+              selectedDate: _selectedDate,
+              pageController: _pageControler,
+            ),
+          ),
           Expanded(
             child: ValueListenableBuilder(
               valueListenable: _selectedDate,

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/month_pager.dart';
 import 'package:monthie/home/month_header.dart';
@@ -11,13 +12,25 @@ void main() {
   final thisMonth = DateTime(today.year, today.month);
 
   late ValueNotifier<DateTime> selectedDate;
+  late PageController pageController;
 
-  setUp(() => selectedDate = ValueNotifier(today));
-  tearDown(() => selectedDate.dispose());
+  setUp(() {
+    selectedDate = ValueNotifier(today);
+    pageController = PageController(initialPage: MonthGrid.monthToIndex(today));
+  });
+  tearDown(() {
+    selectedDate.dispose();
+    pageController.dispose();
+  });
 
   Future<void> pumpPager(WidgetTester tester) => tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(body: MonthPager(selectedDate: selectedDate)),
+      home: Scaffold(
+        body: MonthPager(
+          selectedDate: selectedDate,
+          pageController: pageController,
+        ),
+      ),
     ),
   );
 

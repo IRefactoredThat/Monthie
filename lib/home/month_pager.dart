@@ -5,10 +5,15 @@ import 'package:monthie/home/month_view.dart';
 import 'package:monthie/home/weekday_labels.dart';
 
 class MonthPager extends StatefulWidget {
-  const MonthPager({super.key, required this.selectedDate});
+  const MonthPager({
+    super.key,
+    required this.pageController,
+    required this.selectedDate,
+  });
 
   /// The selected day, updated when the user taps another one.
   final ValueNotifier<DateTime> selectedDate;
+  final PageController pageController;
 
   @override
   State<MonthPager> createState() => _MonthPagerState();
@@ -18,19 +23,14 @@ class _MonthPagerState extends State<MonthPager> {
   static const _pageDuration = Duration(milliseconds: 300);
   static const _pageCurve = Curves.easeOut;
 
-  final _pageController = PageController(
-    initialPage: MonthGrid.monthToIndex(DateTime.now()),
-  );
-
   /// The month of the page that is mostly visible.
   late final _shownMonth = ValueNotifier<DateTime>(
-    MonthGrid.indexToMonth(_pageController.initialPage),
+    MonthGrid.indexToMonth(widget.pageController.initialPage),
   );
 
   @override
   void dispose() {
     _shownMonth.dispose();
-    _pageController.dispose();
     super.dispose();
   }
 
@@ -53,7 +53,7 @@ class _MonthPagerState extends State<MonthPager> {
             behavior: ScrollConfiguration.of(context)
                 .copyWith(dragDevices: {.touch, .mouse, .trackpad, .stylus}),
             child: PageView.builder(
-              controller: _pageController,
+              controller: widget.pageController,
               itemCount: 9999 * DateTime.monthsPerYear,
               onPageChanged: (index) =>
                   _shownMonth.value = MonthGrid.indexToMonth(index),
@@ -69,15 +69,19 @@ class _MonthPagerState extends State<MonthPager> {
     );
   }
 
-  void _showPreviousMonth() =>
-      _pageController.previousPage(duration: _pageDuration, curve: _pageCurve);
+  void _showPreviousMonth() => widget.pageController.previousPage(
+    duration: _pageDuration,
+    curve: _pageCurve,
+  );
 
-  void _showNextMonth() =>
-      _pageController.nextPage(duration: _pageDuration, curve: _pageCurve);
+  void _showNextMonth() => widget.pageController.nextPage(
+    duration: _pageDuration,
+    curve: _pageCurve,
+  );
 
   void _selectDay(DateTime date) {
     widget.selectedDate.value = date;
-    _pageController.animateToPage(
+    widget.pageController.animateToPage(
       MonthGrid.monthToIndex(date),
       duration: _pageDuration,
       curve: _pageCurve,
