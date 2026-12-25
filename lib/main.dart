@@ -12,6 +12,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Monthie',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(useSystemColors: true),
       darkTheme: ThemeData(
         colorScheme: .fromSeed(
