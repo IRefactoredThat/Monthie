@@ -17,6 +17,8 @@ void main() {
             month: month,
             selectedDate: selectedDate,
             onDaySelected: (_) {},
+            onPreviousMonth: () {},
+            onNextMonth: () {},
           ),
         ),
       ),

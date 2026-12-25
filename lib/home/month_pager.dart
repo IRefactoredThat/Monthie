@@ -12,6 +12,9 @@ class MonthPager extends StatefulWidget {
 }
 
 class _MonthPagerState extends State<MonthPager> {
+  static const _pageDuration = Duration(milliseconds: 300);
+  static const _pageCurve = Curves.easeOut;
+
   static int monthToIndex(DateTime date) =>
       date.year * DateTime.monthsPerYear + date.month - 1;
   static DateTime indexToMonth(int index) => DateTime(
@@ -42,17 +45,25 @@ class _MonthPagerState extends State<MonthPager> {
           month: indexToMonth(index),
           selectedDate: widget.selectedDate,
           onDaySelected: _selectDay,
+          onPreviousMonth: _showPreviousMonth,
+          onNextMonth: _showNextMonth,
         ),
       ),
     );
   }
 
+  void _showPreviousMonth() =>
+      _pageController.previousPage(duration: _pageDuration, curve: _pageCurve);
+
+  void _showNextMonth() =>
+      _pageController.nextPage(duration: _pageDuration, curve: _pageCurve);
+
   void _selectDay(DateTime date) {
     widget.selectedDate.value = date;
     _pageController.animateToPage(
       monthToIndex(date),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
+      duration: _pageDuration,
+      curve: _pageCurve,
     );
   }
 }

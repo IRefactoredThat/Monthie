@@ -98,4 +98,21 @@ void main() {
     expect(selectedDate.value, nextMonth);
     expect(shownMonth(tester), nextMonth);
   });
+
+  testWidgets('arrows show the next and previous month', (tester) async {
+    await pumpPager(tester);
+
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    expect(shownMonth(tester), DateTime(thisMonth.year, thisMonth.month + 1));
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+    }
+    expect(shownMonth(tester), DateTime(thisMonth.year, thisMonth.month - 1));
+
+    // Only the shown month changes.
+    expect(selectedDate.value, today);
+  });
 }

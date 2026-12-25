@@ -12,11 +12,15 @@ class MonthView extends StatelessWidget {
     required this.month,
     required this.selectedDate,
     required this.onDaySelected,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
   });
 
   final DateTime month;
   final ValueListenable<DateTime> selectedDate;
   final ValueChanged<DateTime> onDaySelected;
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -27,26 +31,51 @@ class MonthView extends StatelessWidget {
 
     return Column(
       children: [
-        Padding(
-          padding: const .fromLTRB(0, 20, 0, 20),
-          child: Column(
+        Container(
+          width: double.infinity,
+          padding: const .symmetric(horizontal: 8, vertical: 20),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.inversePrimary,
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(40),
+              top: Radius.zero,
+            ),
+          ),
+          child: Row(
             children: [
-              Text(
-                DateFormat.MMMM().format(month),
-                textScaler: const TextScaler.linear(3.5),
+              IconButton(
+                icon: const Icon(Icons.chevron_left),
+                tooltip: 'Previous month',
+                onPressed: onPreviousMonth,
               ),
-              Padding(
-                padding: .fromLTRB(0, 12, 0, 0),
-                child: Text(
-                  month.year.toString(),
-                  textScaler: const TextScaler.linear(1.5),
+              Expanded(
+                child: FittedBox(
+                  fit: .scaleDown,
+                  child: Column(
+                    spacing: 12,
+                    children: [
+                      Text(
+                        DateFormat.MMMM().format(month),
+                        textScaler: const TextScaler.linear(3.5),
+                      ),
+                      Text(
+                        month.year.toString(),
+                        textScaler: const TextScaler.linear(1.5),
+                      ),
+                    ],
+                  ),
                 ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right),
+                tooltip: 'Next month',
+                onPressed: onNextMonth,
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.fromLTRB(8, 30, 8, 8),
           child: Row(
             spacing: 8.0,
             children: [
