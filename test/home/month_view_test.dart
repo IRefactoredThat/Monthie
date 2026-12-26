@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/events_by_day.dart';
+import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_cell.dart';
+import 'package:monthie/home/event_dots.dart';
 import 'package:monthie/home/month_view.dart';
 
 void main() {
@@ -9,7 +13,11 @@ void main() {
   setUp(() => selectedDate = ValueNotifier(DateTime(2026, 12, 25)));
   tearDown(() => selectedDate.dispose());
 
-  Future<List<DayCell>> pumpMonth(WidgetTester tester, DateTime month) async {
+  Future<List<DayCell>> pumpMonth(
+    WidgetTester tester,
+    DateTime month, {
+    List<CalendarEvent> events = const [],
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -17,6 +25,11 @@ void main() {
             month: month,
             selectedDate: selectedDate,
             onDaySelected: (_) {},
+            events: EventsByDay(
+              events: events,
+              firstDay: DateTime(2026),
+              lastDay: DateTime(2029, 12, 31),
+            ),
           ),
         ),
       ),
@@ -54,5 +67,61 @@ void main() {
         DateUtils.getDaysInMonth(month.year, month.month),
       );
     }
+  });
+
+  group('dots', () {
+    CalendarEvent event(int firstDay, int lastDay) => CalendarEvent(
+      id: 0,
+      title: 'Event',
+      period: AllDayPeriod(
+        firstDay: DateTime(2026, 12, firstDay),
+        lastDay: DateTime(2026, 12, lastDay),
+      ),
+    );
+
+    Finder cell(int day) => find.byWidgetPredicate(
+      (widget) => widget is DayCell && widget.date == DateTime(2026, 12, day),
+    );
+
+    int dotCount(int day) => find
+        .descendant(
+          of: find.descendant(of: cell(day), matching: find.byType(EventDots)),
+          matching: find.byType(Container),
+        )
+        .evaluate()
+        .length;
+
+    testWidgets('are on each day with events, up to the maximum', (
+      tester,
+    ) async {
+      await pumpMonth(
+        tester,
+        DateTime(2026, 12),
+        events: [
+          event(8, 10),
+          event(10, 10),
+          for (var i = 0; i < 5; i++) event(15, 15),
+        ],
+      );
+
+      expect(
+        [for (var day = 7; day <= 11; day++) dotCount(day)],
+        [0, 1, 1, 2, 0],
+      );
+      expect(dotCount(15), EventDots.maxCount);
+    });
+
+    testWidgets('do not move the number', (tester) async {
+      await pumpMonth(tester, DateTime(2026, 12), events: [event(8, 8)]);
+
+      for (final day in [8, 9]) {
+        expect(
+          tester.getCenter(
+            find.descendant(of: cell(day), matching: find.text('$day')),
+          ),
+          tester.getCenter(cell(day)),
+        );
+      }
+    });
   });
 }

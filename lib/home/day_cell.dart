@@ -1,18 +1,25 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/home/event_dots.dart';
 
-/// A selectable day in a month's grid.
+/// A selectable day in a month's grid, with dots for its events.
 class const DayCell({
   super.key,
   required this.date,
   required this.isInMonth,
   required this.selectedDate,
   required this.onSelected,
+  required this.events,
 }) extends StatelessWidget {
+  static const _otherMonthOpacity = 0.3;
+  static const _dotsAlignment = Alignment(0, 0.65);
+
   final DateTime date;
   final bool isInMonth;
   final ValueListenable<DateTime> selectedDate;
   final ValueChanged<DateTime> onSelected;
+  final List<CalendarEvent> events;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +40,7 @@ class const DayCell({
             ? colors.primary
             : isInMonth
             ? colors.onSurface
-            : colors.onSurface.withValues(alpha: 0.3);
+            : colors.onSurface.withValues(alpha: _otherMonthOpacity);
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 250),
@@ -48,7 +55,22 @@ class const DayCell({
               foregroundColor: foreground,
             ),
             onPressed: () => onSelected(date),
-            child: Text('${date.day}'),
+            // The dots are on top of the cell instead of below the number, so
+            // that the numbers of all days stay in line.
+            child: Stack(
+              alignment: .center,
+              children: [
+                Text('${date.day}'),
+                if (events.isNotEmpty)
+                  Align(
+                    alignment: _dotsAlignment,
+                    child: EventDots(
+                      events: events,
+                      opacity: isInMonth ? 1 : _otherMonthOpacity,
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/month_pager.dart';
@@ -29,6 +30,11 @@ void main() {
         body: MonthPager(
           selectedDate: selectedDate,
           pageController: pageController,
+          events: EventsByDay(
+            events: const [],
+            firstDay: today,
+            lastDay: today,
+          ),
         ),
       ),
     ),

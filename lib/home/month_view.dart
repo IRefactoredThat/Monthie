@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_cell.dart';
 
@@ -11,10 +12,12 @@ class const MonthView({
   required this.month,
   required this.selectedDate,
   required this.onDaySelected,
+  required this.events,
 }) extends StatelessWidget {
   final DateTime month;
   final ValueListenable<DateTime> selectedDate;
   final ValueChanged<DateTime> onDaySelected;
+  final EventsByDay events;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +48,7 @@ class const MonthView({
                 isInMonth: dayAt(i).month == month.month,
                 selectedDate: selectedDate,
                 onSelected: onDaySelected,
+                events: events[dayAt(i)],
               ),
           ],
         );

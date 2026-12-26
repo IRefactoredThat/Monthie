@@ -86,6 +86,7 @@ class _MyHomePageState() extends State<MyHomePage> {
             child: MonthPager(
               selectedDate: _selectedDate,
               pageController: _pageControler,
+              events: _events,
             ),
           ),
           Expanded(

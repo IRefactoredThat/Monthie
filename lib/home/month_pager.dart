@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
@@ -6,12 +7,14 @@ import 'package:monthie/home/weekday_labels.dart';
 
 class const MonthPager({
   super.key,
-  required this.pageController,
   required this.selectedDate,
+  required this.pageController,
+  required this.events,
 }) extends StatefulWidget {
   /// The selected day, updated when the user taps another one.
   final ValueNotifier<DateTime> selectedDate;
   final PageController pageController;
+  final EventsByDay events;
 
   @override
   State<MonthPager> createState() => _MonthPagerState();
@@ -52,13 +55,13 @@ class _MonthPagerState() extends State<MonthPager> {
                 .copyWith(dragDevices: {.touch, .mouse, .trackpad, .stylus}),
             child: PageView.builder(
               controller: widget.pageController,
-              // No item count, since Flutter reports rounding errors for so many.
               onPageChanged: (index) =>
                   _shownMonth.value = MonthGrid.indexToMonth(index),
               itemBuilder: (context, index) => MonthView(
                 month: MonthGrid.indexToMonth(index),
                 selectedDate: widget.selectedDate,
                 onDaySelected: _selectDay,
+                events: widget.events,
               ),
             ),
           ),
