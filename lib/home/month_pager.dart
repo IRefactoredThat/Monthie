@@ -52,7 +52,7 @@ class _MonthPagerState() extends State<MonthPager> {
                 .copyWith(dragDevices: {.touch, .mouse, .trackpad, .stylus}),
             child: PageView.builder(
               controller: widget.pageController,
-              itemCount: 9999 * DateTime.monthsPerYear,
+              // No item count, since Flutter reports rounding errors for so many.
               onPageChanged: (index) =>
                   _shownMonth.value = MonthGrid.indexToMonth(index),
               itemBuilder: (context, index) => MonthView(
