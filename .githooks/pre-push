@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fails if a package in pubspec.yaml is unused, or a used one is missing from it.
+flutter pub run dependency_validator

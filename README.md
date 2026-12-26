@@ -11,7 +11,8 @@ flutter pub get
 flutter run
 ```
 
-Run this once after cloning, so that Dart files are formatted before each commit:
+Run this once after cloning, so that Dart files are formatted before each commit and packages are
+checked before each push:
 
 ```sh
 git config core.hooksPath .githooks
