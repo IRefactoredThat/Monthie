@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
-import 'package:monthie/events/calendar_event.dart';
-import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
+import 'package:monthie/storage/event_storage.dart';
 
-class const MyHomePage({super.key, required this.title})
-    extends StatefulWidget {
+class const MyHomePage({
+  super.key,
+  required this.title,
+  required this.eventStorage,
+}) extends StatefulWidget {
   final String title;
+  final EventStorage eventStorage;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
@@ -21,34 +23,6 @@ class _MyHomePageState() extends State<MyHomePage> {
   );
   final _selectedDate = ValueNotifier<DateTime>(
     DateUtils.dateOnly(DateTime.now()),
-  );
-
-  final _today = DateTime.now().dayOnly;
-
-  late final _events = EventsByDay(
-    firstDay: DateTime(_today.year - 1),
-    lastDay: DateTime(_today.year + 2),
-    events: [
-      CalendarEvent(
-        id: 1,
-        title: 'Trip',
-        description: 'Field trip!',
-        period: AllDayPeriod(
-          firstDay: _today,
-          lastDay: DateTime(_today.year, _today.month, _today.day + 2),
-        ),
-      ),
-      CalendarEvent(
-        id: 2,
-        title: 'Dentists',
-        description: 'Teeth!',
-        period: TimedPeriod(
-          start: DateTime.now(),
-          end: DateTime.now().add(const Duration(hours: 1)),
-          timeZoneId: "UTC",
-        ),
-      ),
-    ],
   );
 
   void _showToday() {
@@ -86,14 +60,26 @@ class _MyHomePageState() extends State<MyHomePage> {
             child: MonthPager(
               selectedDate: _selectedDate,
               pageController: _pageControler,
-              events: _events,
+              eventStorage: widget.eventStorage,
             ),
           ),
           Expanded(
-            child: ValueListenableBuilder(
-              valueListenable: _selectedDate,
-              builder: (context, date, child) =>
-                  DayEvents(date: date, events: _events[date]),
+            child: ListenableBuilder(
+              listenable: widget.eventStorage,
+              builder: (_, _) => ValueListenableBuilder(
+                valueListenable: _selectedDate,
+                builder: (context, date, child) => DayEvents(
+                  date: date,
+                  events: EventsByDay(
+                    events: widget.eventStorage.getEvents(
+                      firstDay: date,
+                      lastDay: date,
+                    ),
+                    firstDay: date,
+                    lastDay: date,
+                  )[date],
+                ),
+              ),
             ),
           ),
         ],

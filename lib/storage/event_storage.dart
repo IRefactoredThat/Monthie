@@ -57,7 +57,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     required DateTime firstDay,
     required DateTime lastDay,
   }) {
-    // One more day on each side, since days start at another time in UTC.
+    // One more day on each side, for daylight savings and time zone differences.
     final start = DateTime.utc(firstDay.year, firstDay.month, firstDay.day - 1);
     final end = DateTime.utc(lastDay.year, lastDay.month, lastDay.day + 2);
 

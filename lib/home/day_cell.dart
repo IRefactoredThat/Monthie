@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/home/event_dots.dart';
 
 /// A selectable day in a month's grid, with dots for its events.
@@ -19,7 +19,7 @@ class const DayCell({
   final bool isInMonth;
   final ValueListenable<DateTime> selectedDate;
   final ValueChanged<DateTime> onSelected;
-  final List<CalendarEvent> events;
+  final EventsByDay events;
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +61,11 @@ class const DayCell({
               alignment: .center,
               children: [
                 Text('${date.day}'),
-                if (events.isNotEmpty)
+                if (events[date].isNotEmpty)
                   Align(
                     alignment: _dotsAlignment,
                     child: EventDots(
-                      events: events,
+                      events: events[date],
                       opacity: isInMonth ? 1 : _otherMonthOpacity,
                     ),
                   ),

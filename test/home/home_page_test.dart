@@ -1,22 +1,35 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/day_events.dart';
+import 'package:monthie/home/event_card.dart';
+import 'package:monthie/home/event_dots.dart';
 import 'package:monthie/home/home_page.dart';
 import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
+import 'package:monthie/storage/event_storage.dart';
 
 void main() {
   final today = DateUtils.dateOnly(DateTime.now());
   final thisMonth = DateTime(today.year, today.month);
+
+  late EventStorage eventStorage;
+
+  setUp(() => eventStorage = EventStorage(path: ':memory:'));
+  tearDown(() => eventStorage.dispose());
 
   final todayButton = find.descendant(
     of: find.byType(AppBar),
     matching: find.byType(IconButton),
   );
 
-  Future<void> pumpHomePage(WidgetTester tester) =>
-      tester.pumpWidget(const MaterialApp(home: MyHomePage(title: 'Calendar')));
+  Future<void> pumpHomePage(WidgetTester tester) => tester.pumpWidget(
+    MaterialApp(
+      home: MyHomePage(title: 'Calendar', eventStorage: eventStorage),
+    ),
+  );
 
   Future<void> showNextMonth(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Next month'));
@@ -67,5 +80,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expectToday(tester);
+  });
+
+  Finder cell(DateTime date) => find.byWidgetPredicate(
+    (widget) => widget is DayCell && widget.date == date,
+  );
+
+  DateTime dayOfMonth(int day) =>
+      DateTime(thisMonth.year, thisMonth.month, day);
+
+  void saveEvent(int day) => eventStorage.saveEvent(
+    CalendarEvent(
+      id: 0,
+      title: 'Event',
+      period: AllDayPeriod(firstDay: dayOfMonth(day), lastDay: dayOfMonth(day)),
+    ),
+  );
+
+  testWidgets('event is only shown on its own day', (tester) async {
+    saveEvent(15);
+    await pumpHomePage(tester);
+
+    final daysWithDots = <int>[];
+    final daysWithCards = <int>[];
+    for (var day = 12; day <= 18; day++) {
+      final dots = find.descendant(
+        of: cell(dayOfMonth(day)),
+        matching: find.byType(EventDots),
+      );
+      if (dots.evaluate().isNotEmpty) daysWithDots.add(day);
+
+      await tester.tap(cell(dayOfMonth(day)));
+      await tester.pumpAndSettle();
+      if (find.byType(EventCard).evaluate().isNotEmpty) daysWithCards.add(day);
+    }
+
+    expect(daysWithDots, [15]);
+    expect(daysWithCards, [15]);
+  });
+
+  testWidgets('saved event is shown right away', (tester) async {
+    await pumpHomePage(tester);
+    await tester.tap(cell(dayOfMonth(15)));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventCard), findsNothing);
+
+    saveEvent(15);
+    await tester.pump();
+
+    expect(find.byType(EventCard), findsOne);
+    expect(find.byType(EventDots), findsWidgets);
   });
 }

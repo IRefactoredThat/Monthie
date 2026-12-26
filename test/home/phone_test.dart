@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/event_card.dart';
 import 'package:monthie/home/home_page.dart';
 import 'package:monthie/home/month_pager.dart';
+import 'package:monthie/storage/event_storage.dart';
 
 void main() {
   /// Shows the home page on a phone whose width is not a whole number.
@@ -11,8 +14,25 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.padding = const FakeViewPadding(top: 136, bottom: 126);
     addTearDown(tester.view.reset);
+
+    final today = DateTime.now();
+    final eventStorage = EventStorage(path: ':memory:');
+    addTearDown(eventStorage.dispose);
+    for (final title in ['Trip', 'Birthday', 'Holiday']) {
+      eventStorage.saveEvent(
+        CalendarEvent(
+          id: 0,
+          title: title,
+          description: 'A description',
+          period: AllDayPeriod(firstDay: today, lastDay: today),
+        ),
+      );
+    }
+
     await tester.pumpWidget(
-      const MaterialApp(home: MyHomePage(title: 'Calendar')),
+      MaterialApp(
+        home: MyHomePage(title: 'Calendar', eventStorage: eventStorage),
+      ),
     );
   }
 

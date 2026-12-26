@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/month_pager.dart';
 import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
 import 'package:monthie/home/weekday_labels.dart';
+import 'package:monthie/storage/event_storage.dart';
 
 void main() {
   final today = DateUtils.dateOnly(DateTime.now());
@@ -14,14 +14,17 @@ void main() {
 
   late ValueNotifier<DateTime> selectedDate;
   late PageController pageController;
+  late EventStorage eventStorage;
 
   setUp(() {
     selectedDate = ValueNotifier(today);
     pageController = PageController(initialPage: MonthGrid.monthToIndex(today));
+    eventStorage = EventStorage(path: ':memory:');
   });
   tearDown(() {
     selectedDate.dispose();
     pageController.dispose();
+    eventStorage.dispose();
   });
 
   Future<void> pumpPager(WidgetTester tester) => tester.pumpWidget(
@@ -30,11 +33,7 @@ void main() {
         body: MonthPager(
           selectedDate: selectedDate,
           pageController: pageController,
-          events: EventsByDay(
-            events: const [],
-            firstDay: today,
-            lastDay: today,
-          ),
+          eventStorage: eventStorage,
         ),
       ),
     ),

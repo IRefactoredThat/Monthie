@@ -1,20 +1,20 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
 import 'package:monthie/home/weekday_labels.dart';
+import 'package:monthie/storage/event_storage.dart';
 
 class const MonthPager({
   super.key,
   required this.selectedDate,
   required this.pageController,
-  required this.events,
+  required this.eventStorage,
 }) extends StatefulWidget {
   /// The selected day, updated when the user taps another one.
   final ValueNotifier<DateTime> selectedDate;
   final PageController pageController;
-  final EventsByDay events;
+  final EventStorage eventStorage;
 
   @override
   State<MonthPager> createState() => _MonthPagerState();
@@ -57,11 +57,14 @@ class _MonthPagerState() extends State<MonthPager> {
               controller: widget.pageController,
               onPageChanged: (index) =>
                   _shownMonth.value = MonthGrid.indexToMonth(index),
-              itemBuilder: (context, index) => MonthView(
-                month: MonthGrid.indexToMonth(index),
-                selectedDate: widget.selectedDate,
-                onDaySelected: _selectDay,
-                events: widget.events,
+              itemBuilder: (context, index) => ListenableBuilder(
+                listenable: widget.eventStorage,
+                builder: (_, _) => MonthView(
+                  month: MonthGrid.indexToMonth(index),
+                  selectedDate: widget.selectedDate,
+                  onDaySelected: _selectDay,
+                  eventStorage: widget.eventStorage,
+                ),
               ),
             ),
           ),

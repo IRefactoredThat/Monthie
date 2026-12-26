@@ -1,23 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/event_dots.dart';
 import 'package:monthie/home/month_view.dart';
+import 'package:monthie/storage/event_storage.dart';
 
 void main() {
   late ValueNotifier<DateTime> selectedDate;
+  late EventStorage eventStorage;
 
-  setUp(() => selectedDate = ValueNotifier(DateTime(2026, 12, 25)));
-  tearDown(() => selectedDate.dispose());
+  setUp(() {
+    selectedDate = ValueNotifier(DateTime(2026, 12, 25));
+    eventStorage = EventStorage(path: ':memory:');
+  });
+  tearDown(() {
+    selectedDate.dispose();
+    eventStorage.dispose();
+  });
 
   Future<List<DayCell>> pumpMonth(
     WidgetTester tester,
     DateTime month, {
     List<CalendarEvent> events = const [],
   }) async {
+    events.forEach(eventStorage.saveEvent);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -25,11 +33,7 @@ void main() {
             month: month,
             selectedDate: selectedDate,
             onDaySelected: (_) {},
-            events: EventsByDay(
-              events: events,
-              firstDay: DateTime(2026),
-              lastDay: DateTime(2029, 12, 31),
-            ),
+            eventStorage: eventStorage,
           ),
         ),
       ),
