@@ -1,5 +1,3 @@
-import 'dart:core';
-
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:uuid/v7.dart';

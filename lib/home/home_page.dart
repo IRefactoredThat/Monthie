@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/day_only.dart';
+import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
+import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
 
@@ -19,19 +23,33 @@ class _MyHomePageState() extends State<MyHomePage> {
     DateUtils.dateOnly(DateTime.now()),
   );
 
-  final Map<DateTime, List<String>> _events = {
-    DateUtils.dateOnly(DateTime.now().subtract(const Duration(days: 30))): [
-      'Pay rent',
-      'Gym',
+  final _today = DateTime.now().dayOnly;
+
+  late final _events = EventsByDay(
+    firstDay: DateTime(_today.year - 1),
+    lastDay: DateTime(_today.year + 2),
+    events: [
+      CalendarEvent(
+        id: 1,
+        title: 'Trip',
+        description: 'Field trip!',
+        period: AllDayPeriod(
+          firstDay: _today,
+          lastDay: DateTime(_today.year, _today.month, _today.day + 2),
+        ),
+      ),
+      CalendarEvent(
+        id: 2,
+        title: 'Dentists',
+        description: 'Teeth!',
+        period: TimedPeriod(
+          start: DateTime.now(),
+          end: DateTime.now().add(const Duration(hours: 1)),
+          timeZoneId: "UTC",
+        ),
+      ),
     ],
-    DateUtils.dateOnly(DateTime.now().add(const Duration(days: 20))): [
-      'Dentist',
-    ],
-    DateUtils.dateOnly(DateTime.now().add(const Duration(days: 2))): [
-      'Lunch with friends',
-      'Study Flutter',
-    ],
-  };
+  );
 
   void _showToday() {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -51,6 +69,8 @@ class _MyHomePageState() extends State<MyHomePage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        // Keeps the color of the month header below while events are scrolled.
+        scrolledUnderElevation: 0,
         title: Text(widget.title),
         actions: [
           IconButton(
@@ -72,7 +92,7 @@ class _MyHomePageState() extends State<MyHomePage> {
             child: ValueListenableBuilder(
               valueListenable: _selectedDate,
               builder: (context, date, child) =>
-                  DayEvents(date: date, events: _events[date] ?? const []),
+                  DayEvents(date: date, events: _events[date]),
             ),
           ),
         ],
