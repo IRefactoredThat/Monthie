@@ -2,9 +2,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A day's date above the events planned for it.
-class DayEvents extends StatelessWidget {
-  const DayEvents({super.key, required this.date, required this.events});
-
+class const DayEvents({super.key, required this.date, required this.events})
+    extends StatelessWidget {
   final DateTime date;
   final List<String> events;
 

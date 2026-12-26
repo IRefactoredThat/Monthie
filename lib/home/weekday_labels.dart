@@ -2,10 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The names of the weekdays above the columns of a month's grid.
-class WeekdayLabels extends StatelessWidget {
-  const WeekdayLabels({super.key});
-
-  // Any Monday works, since only the names of the days are shown.
+class const WeekdayLabels({super.key}) extends StatelessWidget {
   static final _monday = DateTime(2024, 1, 1);
 
   @override

@@ -2,14 +2,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The name and year of the shown month, between arrows to the months around it.
-class MonthHeader extends StatelessWidget {
-  const MonthHeader({
-    super.key,
-    required this.month,
-    required this.onPreviousMonth,
-    required this.onNextMonth,
-  });
-
+class const MonthHeader({
+  super.key,
+  required this.month,
+  required this.onPreviousMonth,
+  required this.onNextMonth,
+}) extends StatelessWidget {
   final DateTime month;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;

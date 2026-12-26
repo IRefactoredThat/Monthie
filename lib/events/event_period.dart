@@ -4,9 +4,7 @@ import 'package:monthie/calendar/day_only.dart';
 /// times ([TimedPeriod]).
 ///
 /// A day is a local [DateTime] at midnight, as in the month grid.
-sealed class EventPeriod {
-  const EventPeriod();
-
+sealed class const EventPeriod() {
   /// Creates a period from the values it is stored as.
   factory EventPeriod.fromStorage({
     required DateTime startUtc,

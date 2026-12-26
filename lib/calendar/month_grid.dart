@@ -1,5 +1,5 @@
 /// The days that a month page shows: six full weeks around the month.
-abstract final class MonthGrid {
+abstract final class MonthGrid() {
   /// The number of weeks shown.
   static const weekCount = 6;
 

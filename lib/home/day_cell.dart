@@ -2,15 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A selectable day in a month's grid.
-class DayCell extends StatelessWidget {
-  const DayCell({
-    super.key,
-    required this.date,
-    required this.isInMonth,
-    required this.selectedDate,
-    required this.onSelected,
-  });
-
+class const DayCell({
+  super.key,
+  required this.date,
+  required this.isInMonth,
+  required this.selectedDate,
+  required this.onSelected,
+}) extends StatelessWidget {
   final DateTime date;
   final bool isInMonth;
   final ValueListenable<DateTime> selectedDate;

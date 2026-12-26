@@ -4,13 +4,11 @@ import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
 import 'package:monthie/home/weekday_labels.dart';
 
-class MonthPager extends StatefulWidget {
-  const MonthPager({
-    super.key,
-    required this.pageController,
-    required this.selectedDate,
-  });
-
+class const MonthPager({
+  super.key,
+  required this.pageController,
+  required this.selectedDate,
+}) extends StatefulWidget {
   /// The selected day, updated when the user taps another one.
   final ValueNotifier<DateTime> selectedDate;
   final PageController pageController;
@@ -19,7 +17,7 @@ class MonthPager extends StatefulWidget {
   State<MonthPager> createState() => _MonthPagerState();
 }
 
-class _MonthPagerState extends State<MonthPager> {
+class _MonthPagerState() extends State<MonthPager> {
   static const _pageDuration = Duration(milliseconds: 300);
   static const _pageCurve = Curves.easeOut;
 

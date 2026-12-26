@@ -6,14 +6,12 @@ import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_cell.dart';
 
 /// A six-week grid of a month's days, starting on Monday.
-class MonthView extends StatelessWidget {
-  const MonthView({
-    super.key,
-    required this.month,
-    required this.selectedDate,
-    required this.onDaySelected,
-  });
-
+class const MonthView({
+  super.key,
+  required this.month,
+  required this.selectedDate,
+  required this.onDaySelected,
+}) extends StatelessWidget {
   final DateTime month;
   final ValueListenable<DateTime> selectedDate;
   final ValueChanged<DateTime> onDaySelected;

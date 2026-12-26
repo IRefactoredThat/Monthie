@@ -3,16 +3,15 @@ import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
+class const MyHomePage({super.key, required this.title})
+    extends StatefulWidget {
   final String title;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
+class _MyHomePageState() extends State<MyHomePage> {
   final _pageControler = PageController(
     initialPage: MonthGrid.monthToIndex(DateTime.now()),
   );
