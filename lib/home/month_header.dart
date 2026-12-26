@@ -21,7 +21,7 @@ class MonthHeader extends StatelessWidget {
       padding: const .symmetric(horizontal: 8, vertical: 20),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.inversePrimary,
-        borderRadius: BorderRadius.vertical(
+        borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(40),
           top: Radius.zero,
         ),
@@ -40,7 +40,7 @@ class MonthHeader extends StatelessWidget {
                 spacing: 12,
                 children: [
                   AnimatedSwitcher(
-                    duration: Duration(milliseconds: 200),
+                    duration: const Duration(milliseconds: 200),
                     child: Text(
                       key: ValueKey<DateTime>(month),
                       DateFormat.MMMM().format(month),
@@ -48,7 +48,7 @@ class MonthHeader extends StatelessWidget {
                     ),
                   ),
                   AnimatedSwitcher(
-                    duration: Duration(milliseconds: 200),
+                    duration: const Duration(milliseconds: 200),
                     child: Text(
                       key: ValueKey<int>(month.year),
                       month.year.toString(),

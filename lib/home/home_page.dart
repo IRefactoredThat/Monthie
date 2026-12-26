@@ -56,7 +56,7 @@ class _MyHomePageState extends State<MyHomePage> {
         actions: [
           IconButton(
             onPressed: _showToday,
-            icon: Icon(Icons.date_range_rounded),
+            icon: const Icon(Icons.date_range_rounded),
           ),
         ],
       ),

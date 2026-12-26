@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(useSystemColors: true),
       darkTheme: ThemeData(
         colorScheme: .fromSeed(
-          seedColor: .fromARGB(255, 18, 75, 206),
+          seedColor: const .fromARGB(255, 18, 75, 206),
           brightness: .dark,
         ),
       ),
