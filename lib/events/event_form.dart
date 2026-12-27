@@ -34,14 +34,26 @@ class _EventFormState() extends State<EventForm> {
     super.dispose();
   }
 
-  void rename() {
-    final event = widget.eventDraft.toEvent();
-    if (event == null) {
-      return; // Show "Enter a title" here.
-    }
+  void showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+    );
+  }
 
-    widget.eventStorage.saveEvent(event);
-    Navigator.pop(context);
+  void _save() {
+    switch (widget.eventDraft.toEvent()) {
+      case ValidDraft(:final event):
+        widget.eventStorage.saveEvent(event);
+        Navigator.pop(context);
+      case InvalidDraft(:final error):
+        final message = switch (error) {
+          .missingTitle => 'Enter a title',
+          .endsBeforeStart => 'The end must be after the start',
+        };
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   @override
@@ -56,7 +68,7 @@ class _EventFormState() extends State<EventForm> {
               child: IconButton(
                 icon: const Icon(Icons.check),
                 tooltip: 'Create',
-                onPressed: () => rename(),
+                onPressed: _save,
               ),
             ),
           ),
