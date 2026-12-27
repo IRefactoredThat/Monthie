@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A title above rows that look like one card.
@@ -66,16 +67,44 @@ class const TextRow({
   }
 }
 
-/// Buttons to pick a date and, unless [time] is `null`, a time.
+/// Buttons to pick a date and, if [hasTime], a time.
 class const DateTimeRow({
   super.key,
   required final IconData icon,
   required final String name,
-  required final String date,
-  required final VoidCallback onPickDate,
-  final String? time,
-  final VoidCallback? onPickTime,
+  required final DateTime value,
+  required final ValueChanged<DateTime> onChanged,
+  final bool hasTime = true,
 }) extends StatelessWidget {
+  static final _date = DateFormat('E, d MMM y');
+  static final _time = DateFormat.Hm();
+
+  Future<void> _pickDate(BuildContext context) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: value,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+    );
+    if (date == null || !context.mounted) return; // Cancelled.
+
+    onChanged(
+      DateTime(date.year, date.month, date.day, value.hour, value.minute),
+    );
+  }
+
+  Future<void> _pickTime(BuildContext context) async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: .fromDateTime(value),
+    );
+    if (time == null || !context.mounted) return;
+
+    onChanged(
+      DateTime(value.year, value.month, value.day, time.hour, time.minute),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListTile(
@@ -87,9 +116,15 @@ class const DateTimeRow({
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton(onPressed: onPickDate, child: Text(date)),
-            if (time case final time?)
-              OutlinedButton(onPressed: onPickTime, child: Text(time)),
+            OutlinedButton(
+              onPressed: () => _pickDate(context),
+              child: Text(_date.format(value)),
+            ),
+            if (hasTime)
+              OutlinedButton(
+                onPressed: () => _pickTime(context),
+                child: Text(_time.format(value)),
+              ),
           ],
         ),
       ),
