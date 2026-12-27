@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/month_grid.dart';
 
 /// A title above rows that look like one card.
 class const FormSection({
@@ -83,8 +84,8 @@ class const DateTimeRow({
     final date = await showDatePicker(
       context: context,
       initialDate: value,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
+      firstDate: MonthGrid.firstAllowedDay,
+      lastDate: MonthGrid.lastAllowedDay,
     );
     if (date == null || !context.mounted) return; // Cancelled.
 

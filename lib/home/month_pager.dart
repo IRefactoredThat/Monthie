@@ -57,15 +57,17 @@ class _MonthPagerState() extends State<MonthPager> {
               controller: widget.pageController,
               onPageChanged: (index) =>
                   _shownMonth.value = MonthGrid.indexToMonth(index),
-              itemBuilder: (context, index) => ListenableBuilder(
-                listenable: widget.eventStorage,
-                builder: (_, _) => MonthView(
-                  month: MonthGrid.indexToMonth(index),
-                  selectedDate: widget.selectedDate,
-                  onDaySelected: _selectDay,
-                  eventStorage: widget.eventStorage,
-                ),
-              ),
+              itemBuilder: (context, index) => index >= MonthGrid.monthCount
+                  ? null
+                  : ListenableBuilder(
+                      listenable: widget.eventStorage,
+                      builder: (_, _) => MonthView(
+                        month: MonthGrid.indexToMonth(index),
+                        selectedDate: widget.selectedDate,
+                        onDaySelected: _selectDay,
+                        eventStorage: widget.eventStorage,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -84,6 +86,11 @@ class _MonthPagerState() extends State<MonthPager> {
   );
 
   void _selectDay(DateTime date) {
+    if (date.isBefore(MonthGrid.firstAllowedDay) ||
+        date.isAfter(MonthGrid.lastAllowedDay)) {
+      return;
+    }
+
     widget.selectedDate.value = date;
     widget.pageController.animateToPage(
       MonthGrid.monthToIndex(date),

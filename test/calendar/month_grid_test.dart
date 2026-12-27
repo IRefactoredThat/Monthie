@@ -66,4 +66,12 @@ void main() {
       }
     }
   });
+
+  test('allowed days are in the first and last month', () {
+    expect(MonthGrid.monthToIndex(MonthGrid.firstAllowedDay), 0);
+    expect(
+      MonthGrid.monthToIndex(MonthGrid.lastAllowedDay),
+      MonthGrid.monthCount - 1,
+    );
+  });
 }

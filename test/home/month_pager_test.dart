@@ -166,4 +166,45 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  Future<void> jumpTo(WidgetTester tester, DateTime date) async {
+    pageController.jumpToPage(MonthGrid.monthToIndex(date));
+    await tester.pumpAndSettle();
+  }
+
+  for (final (name, day, tooltip) in [
+    ('first', MonthGrid.firstAllowedDay, 'Previous month'),
+    ('last', MonthGrid.lastAllowedDay, 'Next month'),
+  ]) {
+    testWidgets('$name allowed month has no month beyond it', (tester) async {
+      await pumpPager(tester);
+      await jumpTo(tester, day);
+      final month = DateTime(day.year, day.month);
+      expect(shownMonth(tester), month);
+
+      await tester.tap(find.byTooltip(tooltip));
+      await tester.pumpAndSettle();
+      expect(shownMonth(tester), month);
+
+      await swipe(tester, forward: day == MonthGrid.lastAllowedDay);
+      expect(shownMonth(tester), month);
+    });
+  }
+
+  testWidgets('only allowed days can be selected', (tester) async {
+    await pumpPager(tester);
+    final lastDay = MonthGrid.lastAllowedDay;
+    await jumpTo(tester, lastDay);
+
+    // The six weeks of the last month also show days after it.
+    await tapDay(
+      tester,
+      DateTime(lastDay.year, lastDay.month, lastDay.day + 1),
+    );
+    expect(selectedDate.value, today);
+    expect(shownMonth(tester), DateTime(lastDay.year, lastDay.month));
+
+    await tapDay(tester, lastDay);
+    expect(selectedDate.value, lastDay);
+  });
 }

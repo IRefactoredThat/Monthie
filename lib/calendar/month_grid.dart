@@ -1,18 +1,29 @@
 /// The days that a month page shows: six full weeks around the month.
 abstract final class MonthGrid() {
+  static const _firstYear = 1900;
+  static const _lastYear = 2200;
+
+  /// The first day that can be shown or picked.
+  static final firstAllowedDay = DateTime(_firstYear);
+
+  /// The last day that can be shown or picked.
+  static final lastAllowedDay = DateTime(_lastYear, 12, 31);
+
+  /// The number of months that can be shown.
+  static const monthCount =
+      (_lastYear - _firstYear + 1) * DateTime.monthsPerYear;
+
   /// The number of weeks shown.
   static const weekCount = 6;
 
   /// The number of days shown.
   static const dayCount = weekCount * DateTime.daysPerWeek;
 
-  /// The number of months from January of year 0 to the month of [date].
   static int monthToIndex(DateTime date) =>
-      date.year * DateTime.monthsPerYear + date.month - 1;
+      (date.year - _firstYear) * DateTime.monthsPerYear + date.month - 1;
 
-  /// The first day of the month with an index from [monthToIndex].
   static DateTime indexToMonth(int index) => DateTime(
-    index ~/ DateTime.monthsPerYear,
+    _firstYear + index ~/ DateTime.monthsPerYear,
     index % DateTime.monthsPerYear + 1,
   );
 
