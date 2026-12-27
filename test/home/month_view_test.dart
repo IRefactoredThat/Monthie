@@ -75,7 +75,6 @@ void main() {
 
   group('dots', () {
     CalendarEvent event(int firstDay, int lastDay) => CalendarEvent(
-      id: 0,
       title: 'Event',
       period: AllDayPeriod(
         firstDay: DateTime(2026, 12, firstDay),

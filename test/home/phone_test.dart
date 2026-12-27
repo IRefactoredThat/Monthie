@@ -21,7 +21,6 @@ void main() {
     for (final title in ['Trip', 'Birthday', 'Holiday']) {
       eventStorage.saveEvent(
         CalendarEvent(
-          id: 0,
           title: title,
           description: 'A description',
           period: AllDayPeriod(firstDay: today, lastDay: today),

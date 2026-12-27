@@ -18,7 +18,6 @@ void main() {
           events: EventsByDay(
             events: [
               CalendarEvent(
-                id: 1,
                 title: 'Trip',
                 description: 'Bring snacks',
                 period: period,

@@ -91,7 +91,6 @@ void main() {
 
   void saveEvent(int day) => eventStorage.saveEvent(
     CalendarEvent(
-      id: 0,
       title: 'Event',
       period: AllDayPeriod(firstDay: dayOfMonth(day), lastDay: dayOfMonth(day)),
     ),

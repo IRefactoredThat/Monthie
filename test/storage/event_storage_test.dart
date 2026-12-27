@@ -16,7 +16,6 @@ void main() {
   DateTime december(int day, [int hour = 0]) => DateTime(2026, 12, day, hour);
 
   CalendarEvent allDay(int firstDay, [int? lastDay]) => CalendarEvent(
-    id: 0,
     title: 'Event',
     period: AllDayPeriod(
       firstDay: december(firstDay),
@@ -39,7 +38,6 @@ void main() {
   test('saved events are read back unchanged', () {
     for (final event in [
       CalendarEvent(
-        id: 0,
         title: 'Dentist\'s "visit"',
         location: 'Main street 1',
         description: 'Bring\nthe card',
@@ -85,7 +83,6 @@ void main() {
     for (final hour in [0, 23]) {
       storage.saveEvent(
         CalendarEvent(
-          id: 0,
           title: 'Event',
           period: TimedPeriod(
             start: december(15, hour),
@@ -119,7 +116,6 @@ void main() {
 
   test('event of a missing type is rejected', () {
     final event = CalendarEvent(
-      id: 0,
       title: 'Event',
       typeId: 42,
       period: allDay(22).period,

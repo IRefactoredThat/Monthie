@@ -11,14 +11,12 @@ void main() {
 
   CalendarEvent allDay(String title, DateTime firstDay, DateTime lastDay) =>
       CalendarEvent(
-        id: 0,
         title: title,
         period: AllDayPeriod(firstDay: firstDay, lastDay: lastDay),
       );
 
   CalendarEvent timed(String title, DateTime start, DateTime end) =>
       CalendarEvent(
-        id: 0,
         title: title,
         period: TimedPeriod(
           start: start,
