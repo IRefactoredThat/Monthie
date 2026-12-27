@@ -22,6 +22,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final eventDraft = EventDraft(
+      timeZoneId: 'Asia/Kolkata',
       start: DateTime(day.year, day.month, day.day, 9),
       end: DateTime(day.year, day.month, day.day, 10),
     );
@@ -64,9 +65,14 @@ void main() {
     expect(event.title, 'Lunch');
     expect(event.location, 'Cafe');
     expect(event.description, 'Bring cake');
-    expect(event.period, isA<TimedPeriod>());
-    expect(event.period.start, DateTime(2026, 7, 15, 9));
-    expect(event.period.end, DateTime(2026, 7, 15, 10));
+    expect(
+      event.period,
+      TimedPeriod(
+        start: DateTime(2026, 7, 15, 9),
+        end: DateTime(2026, 7, 15, 10),
+        timeZoneId: 'Asia/Kolkata',
+      ),
+    );
     expect(find.byType(EventForm), findsNothing);
   });
 

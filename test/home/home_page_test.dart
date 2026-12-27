@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/events/calendar_event.dart';
@@ -13,13 +14,30 @@ import 'package:monthie/home/month_view.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   final today = DateUtils.dateOnly(DateTime.now());
   final thisMonth = DateTime(today.year, today.month);
 
   late EventStorage eventStorage;
 
-  setUp(() => eventStorage = EventStorage(path: ':memory:'));
-  tearDown(() => eventStorage.dispose());
+  /// Sets the time zone of the device, which tests can't ask for.
+  void setTimeZone(String? timeZoneId) => TestDefaultBinaryMessengerBinding
+      .instance
+      .defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('flutter_timezone'),
+        timeZoneId == null ? null : (_) async => timeZoneId,
+      );
+
+  setUp(() {
+    eventStorage = EventStorage(path: ':memory:');
+    setTimeZone('Europe/Berlin');
+  });
+  tearDown(() {
+    eventStorage.dispose();
+    setTimeZone(null);
+  });
 
   final todayButton = find.descendant(
     of: find.byType(AppBar),
@@ -163,5 +181,29 @@ void main() {
     await tester.tap(find.byTooltip('Create'));
     await tester.pumpAndSettle();
     expect(find.byType(EventForm), findsOne);
+  });
+
+  testWidgets('new event has the time zone the device is in by then', (
+    tester,
+  ) async {
+    await pumpHomePage(tester);
+
+    for (final timeZoneId in ['Europe/Berlin', 'Asia/Tokyo']) {
+      setTimeZone(timeZoneId);
+      await tester.tap(find.byTooltip('Add event'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Title'),
+        timeZoneId,
+      );
+      await tester.tap(find.byTooltip('Create'));
+      await tester.pumpAndSettle();
+    }
+
+    final events = eventStorage.getEvents(firstDay: today, lastDay: today);
+    expect(events, hasLength(2));
+    for (final event in events) {
+      expect((event.period as TimedPeriod).timeZoneId, event.title);
+    }
   });
 }

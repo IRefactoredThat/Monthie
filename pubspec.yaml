@@ -37,6 +37,7 @@ dependencies:
   collection: ^1.19.1
   sqlite3: ^3.9.4
   path_provider: ^2.1.7
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

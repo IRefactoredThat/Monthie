@@ -8,7 +8,11 @@ void main() {
 
   late EventDraft draft;
 
-  setUp(() => draft = EventDraft(start: start, end: end)..title = 'Trip');
+  EventDraft draftIn(String timeZoneId) =>
+      EventDraft(start: start, end: end, timeZoneId: timeZoneId)
+        ..title = 'Trip';
+
+  setUp(() => draft = draftIn('Europe/Berlin'));
 
   test('event has the trimmed texts of the draft', () {
     draft
@@ -75,4 +79,21 @@ void main() {
 
     expect(draft.end, DateTime(2026, 7, 1, 8));
   });
+
+  for (final timeZoneId in [
+    'UTC',
+    'Europe/Berlin',
+    'America/Argentina/Buenos_Aires',
+    'Asia/Kolkata',
+    'Pacific/Auckland',
+  ]) {
+    test('timed event is planned in $timeZoneId', () {
+      final event = (draftIn(timeZoneId).toEvent() as ValidDraft).event;
+
+      expect(
+        event.period,
+        TimedPeriod(start: start, end: end, timeZoneId: timeZoneId),
+      );
+    });
+  }
 }

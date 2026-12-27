@@ -14,7 +14,11 @@ final class const ValidDraft(final CalendarEvent event) extends DraftResult;
 
 final class const InvalidDraft(final DraftError error) extends DraftResult;
 
-final class EventDraft({required this.start, required this.end}) {
+final class EventDraft({
+  required this.start,
+  required this.end,
+  required final String timeZoneId,
+}) {
   String title = '';
   DateTime start, end;
   String location = '';
@@ -45,7 +49,7 @@ final class EventDraft({required this.start, required this.end}) {
         description: description.trim(),
         typeId: typeId,
         period: hasTime
-            ? TimedPeriod(start: start, end: end, timeZoneId: 'UTC')
+            ? TimedPeriod(start: start, end: end, timeZoneId: timeZoneId)
             : AllDayPeriod(firstDay: start, lastDay: end),
       ),
     );
