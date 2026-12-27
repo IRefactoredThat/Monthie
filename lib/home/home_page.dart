@@ -37,7 +37,10 @@ class _MyHomePageState() extends State<MyHomePage> {
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => const EventForm(),
+        builder: (context) => EventForm(
+          eventStorage: widget.eventStorage,
+          selectedDate: _selectedDate.value,
+        ),
       ),
     );
   }
