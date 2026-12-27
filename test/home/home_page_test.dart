@@ -22,7 +22,7 @@ void main() {
 
   final todayButton = find.descendant(
     of: find.byType(AppBar),
-    matching: find.byType(IconButton),
+    matching: find.byTooltip('Show today'),
   );
 
   Future<void> pumpHomePage(WidgetTester tester) => tester.pumpWidget(

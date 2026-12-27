@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
+import 'package:monthie/events/event_form.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
 import 'package:monthie/storage/event_storage.dart';
@@ -31,6 +32,16 @@ class _MyHomePageState() extends State<MyHomePage> {
     _pageControler.jumpToPage(MonthGrid.monthToIndex(today));
   }
 
+  void _addNewEvent() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (context) => const EventForm(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _selectedDate.dispose();
@@ -50,6 +61,12 @@ class _MyHomePageState() extends State<MyHomePage> {
           IconButton(
             onPressed: _showToday,
             icon: const Icon(Icons.date_range_rounded),
+            tooltip: 'Show today',
+          ),
+          IconButton(
+            onPressed: _addNewEvent,
+            icon: const Icon(Icons.add),
+            tooltip: 'Add event',
           ),
         ],
       ),
