@@ -76,6 +76,7 @@ void main() {
 
     expect(savedEvents(), isEmpty);
     expect(find.byType(EventForm), findsOne);
+    expect(find.text('Enter a title'), findsOne);
   });
 
   testWidgets('all-day event has no times', (tester) async {
