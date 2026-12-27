@@ -7,7 +7,7 @@ import 'package:monthie/storage/event_storage.dart';
 class const EventForm({
   super.key,
   required final EventStorage eventStorage,
-  required final DateTime selectedDate,
+  required final EventDraft eventDraft,
 }) extends StatefulWidget {
   @override
   State<EventForm> createState() => _EventFormState();
@@ -15,12 +15,13 @@ class const EventForm({
 
 class _EventFormState() extends State<EventForm> {
   this {
-    _title.addListener(() => _draft.title = _title.text);
-    _location.addListener(() => _draft.location = _location.text);
-    _description.addListener(() => _draft.description = _description.text);
+    _title.addListener(() => widget.eventDraft.title = _title.text);
+    _location.addListener(() => widget.eventDraft.location = _location.text);
+    _description.addListener(
+      () => widget.eventDraft.description = _description.text,
+    );
   }
 
-  late final EventDraft _draft = EventDraft(day: widget.selectedDate);
   final _title = TextEditingController();
   final _location = TextEditingController();
   final _description = TextEditingController();
@@ -34,7 +35,7 @@ class _EventFormState() extends State<EventForm> {
   }
 
   void rename() {
-    final event = _draft.toEvent();
+    final event = widget.eventDraft.toEvent();
     if (event == null) {
       return; // Show "Enter a title" here.
     }
@@ -76,26 +77,27 @@ class _EventFormState() extends State<EventForm> {
                 secondary: const Icon(Icons.schedule),
                 title: const Text('All day'),
                 subtitle: const Text('Has no time, only a day'),
-                value: false,
-                onChanged: (isAllDay) {
-                  if (isAllDay) {}
-                },
+                value: !widget.eventDraft.hasTime,
+                onChanged: (isAllDay) =>
+                    setState(() => widget.eventDraft.hasTime = !isAllDay),
               ),
               DateTimeRow(
                 icon: Icons.calendar_month,
                 name: 'Start',
-                date: 'Mon, 1 Jan 2024',
-                time: '09:00',
-                onPickDate: () {},
-                onPickTime: () {},
+                value: widget.eventDraft.start,
+                hasTime: widget.eventDraft.hasTime,
+                onChanged: (start) {
+                  setState(() => widget.eventDraft.start = start);
+                },
               ),
               DateTimeRow(
                 icon: Icons.calendar_month,
                 name: 'End',
-                date: 'Mon, 1 Jan 2024',
-                time: '10:00',
-                onPickDate: () {},
-                onPickTime: () {},
+                value: widget.eventDraft.end,
+                hasTime: widget.eventDraft.hasTime,
+                onChanged: (end) {
+                  setState(() => widget.eventDraft.end = end);
+                },
               ),
             ],
           ),

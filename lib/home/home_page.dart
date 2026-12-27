@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
+import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
@@ -33,13 +34,19 @@ class _MyHomePageState() extends State<MyHomePage> {
   }
 
   void _addNewEvent() {
+    final day = _selectedDate.value;
+    final hour = (DateTime.now().hour + 1).clamp(0, 23);
+    final eventDraft = EventDraft(
+      start: DateTime(day.year, day.month, day.day, hour),
+      end: DateTime(day.year, day.month, day.day, hour + 1),
+    );
     Navigator.push(
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (context) => EventForm(
           eventStorage: widget.eventStorage,
-          selectedDate: _selectedDate.value,
+          eventDraft: eventDraft,
         ),
       ),
     );
