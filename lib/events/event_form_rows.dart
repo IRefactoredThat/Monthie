@@ -1,0 +1,98 @@
+import 'package:material_ui/material_ui.dart';
+
+/// A title above rows that look like one card.
+class const FormSection({
+  super.key,
+  final String? title,
+  required final List<Widget> rows,
+}) extends StatelessWidget {
+  static const _outerRadius = Radius.circular(15);
+  static const _innerRadius = Radius.circular(5);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: .stretch,
+      spacing: 3,
+      children: [
+        if (title case final title?)
+          Padding(
+            padding: const .symmetric(vertical: 10),
+            child: Text(title, style: theme.textTheme.titleLarge),
+          ),
+        for (final (index, row) in rows.indexed)
+          Material(
+            color: theme.colorScheme.surfaceContainerHigh,
+            borderRadius: .vertical(
+              top: index == 0 ? _outerRadius : _innerRadius,
+              bottom: index == rows.length - 1 ? _outerRadius : _innerRadius,
+            ),
+            clipBehavior: .antiAlias,
+            child: ListTileTheme.merge(
+              // Lines the tiles up with a [TextRow].
+              contentPadding: const .symmetric(horizontal: 12),
+              child: row,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A text field without a border, for a [FormSection].
+class const TextRow({
+  super.key,
+  required final IconData icon,
+  required final String hint,
+  final TextEditingController? controller,
+  final bool isMultiline = false,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      minLines: 1,
+      maxLines: isMultiline ? null : 1,
+      textCapitalization: .sentences,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon),
+        border: .none,
+        contentPadding: const .symmetric(vertical: 16),
+      ),
+    );
+  }
+}
+
+/// Buttons to pick a date and, unless [time] is `null`, a time.
+class const DateTimeRow({
+  super.key,
+  required final IconData icon,
+  required final String name,
+  required final String date,
+  required final VoidCallback onPickDate,
+  final String? time,
+  final VoidCallback? onPickTime,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(name),
+      subtitle: Padding(
+        padding: const .only(top: 8),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(onPressed: onPickDate, child: Text(date)),
+            if (time case final time?)
+              OutlinedButton(onPressed: onPickTime, child: Text(time)),
+          ],
+        ),
+      ),
+    );
+  }
+}
