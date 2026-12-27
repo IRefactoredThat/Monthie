@@ -34,12 +34,6 @@ class _EventFormState() extends State<EventForm> {
     super.dispose();
   }
 
-  void showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-    );
-  }
-
   void _save() {
     switch (widget.eventDraft.toEvent()) {
       case ValidDraft(:final event):
@@ -48,7 +42,7 @@ class _EventFormState() extends State<EventForm> {
       case InvalidDraft(:final error):
         final message = switch (error) {
           .missingTitle => 'Enter a title',
-          .endsBeforeStart => 'The end must be after the start',
+          .endsBeforeStart => "The end can't be after the start",
         };
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
