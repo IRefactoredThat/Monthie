@@ -60,4 +60,19 @@ void main() {
 
     expect(draft.toEvent(), isA<ValidDraft>());
   });
+
+  test('moving the start keeps the length', () {
+    draft.moveStart(DateTime(2026, 7, 10, 14));
+
+    expect(draft.start, DateTime(2026, 7, 10, 14));
+    expect(draft.end, DateTime(2026, 7, 11, 15));
+  });
+
+  test('moving the start keeps an end that was before it', () {
+    draft
+      ..end = DateTime(2026, 7, 1, 8)
+      ..moveStart(DateTime(2026, 7, 1, 7));
+
+    expect(draft.end, DateTime(2026, 7, 1, 8));
+  });
 }

@@ -25,6 +25,15 @@ final class EventDraft({required this.start, required this.end}) {
   bool get _endsBeforeStart =>
       hasTime ? end.isBefore(start) : end.dayOnly.isBefore(start.dayOnly);
 
+  void moveStart(DateTime newStart) {
+    final length = end.difference(start);
+    start = newStart;
+    // An end before the start is a mistake, so there is no length to keep.
+    if (!length.isNegative) {
+      end = newStart.add(length);
+    }
+  }
+
   DraftResult toEvent() {
     if (title.trim().isEmpty) return const InvalidDraft(.missingTitle);
     if (_endsBeforeStart) return const InvalidDraft(.endsBeforeStart);

@@ -98,9 +98,8 @@ class _EventFormState() extends State<EventForm> {
                 name: 'Start',
                 value: widget.eventDraft.start,
                 hasTime: widget.eventDraft.hasTime,
-                onChanged: (start) {
-                  setState(() => widget.eventDraft.start = start);
-                },
+                onChanged: (start) =>
+                    setState(() => widget.eventDraft.moveStart(start)),
               ),
               DateTimeRow(
                 icon: Icons.calendar_month,
