@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/event_form.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/day_events.dart';
@@ -129,5 +130,38 @@ void main() {
 
     expect(find.byType(EventCard), findsOne);
     expect(find.byType(EventDots), findsWidgets);
+  });
+
+  testWidgets('new event is added to the selected day', (tester) async {
+    await pumpHomePage(tester);
+    await tester.tap(cell(dayOfMonth(15)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add event'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Lunch');
+    await tester.tap(find.byTooltip('Create'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(EventCard, 'Lunch'), findsOne);
+  });
+
+  testWidgets('each new event starts with an empty form', (tester) async {
+    await pumpHomePage(tester);
+    await tester.tap(find.byTooltip('Add event'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Lunch');
+    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byTooltip('Create'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add event'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    // Without a title, this must not save the first event's title again.
+    await tester.tap(find.byTooltip('Create'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventForm), findsOne);
   });
 }
