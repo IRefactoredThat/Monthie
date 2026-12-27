@@ -59,6 +59,25 @@ class const EventCard({super.key, required final CalendarEvent event})
                     maxLines: 2,
                     overflow: .ellipsis,
                   ),
+                if (event.location.isNotEmpty)
+                  Row(
+                    spacing: 4,
+                    children: [
+                      Icon(
+                        Icons.location_on,
+                        size: 16,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      Expanded(
+                        child: Text(
+                          event.location,
+                          style: detailStyle,
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

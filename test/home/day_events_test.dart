@@ -9,8 +9,9 @@ void main() {
   Future<void> pumpDay(
     WidgetTester tester,
     DateTime date,
-    EventPeriod period,
-  ) => tester.pumpWidget(
+    EventPeriod period, {
+    String location = '',
+  }) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: DayEvents(
@@ -20,6 +21,7 @@ void main() {
               CalendarEvent(
                 title: 'Trip',
                 description: 'Bring snacks',
+                location: location,
                 period: period,
               ),
             ],
@@ -83,4 +85,29 @@ void main() {
       expect(find.text(text), findsOne);
     });
   }
+
+  final oneDay = AllDayPeriod(
+    firstDay: DateTime(2026, 5, 5),
+    lastDay: DateTime(2026, 5, 5),
+  );
+
+  testWidgets('location is only shown when there is one', (tester) async {
+    await pumpDay(tester, DateTime(2026, 5, 5), oneDay);
+    expect(find.byIcon(Icons.location_on), findsNothing);
+
+    await pumpDay(tester, DateTime(2026, 5, 5), oneDay, location: 'Cafe');
+    expect(find.byIcon(Icons.location_on), findsOne);
+    expect(find.text('Cafe'), findsOne);
+  });
+
+  testWidgets('long location stays on one line', (tester) async {
+    await pumpDay(tester, DateTime(2026, 5, 5), oneDay, location: 'Cafe');
+    final height = tester.getSize(find.text('Cafe')).height;
+
+    // An overflowing row would also fail this test.
+    final location = 'A very long address ' * 20;
+    await pumpDay(tester, DateTime(2026, 5, 5), oneDay, location: location);
+
+    expect(tester.getSize(find.text(location)).height, height);
+  });
 }
