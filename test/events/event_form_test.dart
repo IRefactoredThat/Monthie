@@ -137,6 +137,25 @@ void main() {
     expect(find.text('Enter a title'), findsOne);
   });
 
+  testWidgets('event that ends before it starts is not saved', (tester) async {
+    await openForm(
+      tester,
+      event: CalendarEvent(
+        title: 'Lunch',
+        period: TimedPeriod(
+          start: day.copyWith(hour: 10),
+          end: day.copyWith(hour: 9),
+          timeZoneId: 'Asia/Kolkata',
+        ),
+      ),
+    );
+    await tapAndSettle(tester, find.byTooltip('Save'));
+
+    expect(savedEvents(), isEmpty);
+    expect(find.byType(EventForm), findsOne);
+    expect(find.text("The end can't be before the start"), findsOne);
+  });
+
   testWidgets('all-day event has no times', (tester) async {
     await openForm(tester);
     await enterText(tester, 'Title', 'Holiday');

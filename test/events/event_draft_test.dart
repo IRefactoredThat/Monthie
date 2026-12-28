@@ -77,6 +77,18 @@ void main() {
     );
   });
 
+  test('last day picked for an all-day draft is part of the event', () {
+    draft
+      ..end = DateTime(2026, 7, 2)
+      ..setAllDay(true)
+      ..end = DateTime(2026, 7, 3);
+
+    expect(
+      (draft.toEvent() as ValidDraft).event.period,
+      AllDayPeriod(firstDay: DateTime(2026, 7), lastDay: DateTime(2026, 7, 3)),
+    );
+  });
+
   test('end at midnight is kept when all day is turned on and off', () {
     draft
       ..end = DateTime(2026, 7, 3)

@@ -206,4 +206,60 @@ void main() {
       expect((event.period as TimedPeriod).timeZoneId, event.title);
     }
   });
+
+  /// Opens the only event of today, and saves it after [change].
+  Future<CalendarEvent> editEvent(
+    WidgetTester tester, {
+    Future<void> Function()? change,
+  }) async {
+    await pumpHomePage(tester);
+    await tester.tap(find.byType(EventCard));
+    await tester.pumpAndSettle();
+    await change?.call();
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pumpAndSettle();
+
+    return eventStorage.getEvents(firstDay: today, lastDay: today).single;
+  }
+
+  testWidgets('edited event keeps the time zone it was planned in', (
+    tester,
+  ) async {
+    final period = TimedPeriod(
+      start: today.copyWith(hour: 14, minute: 30),
+      end: today.copyWith(hour: 15, minute: 45),
+      timeZoneId: 'Asia/Tokyo',
+    );
+    eventStorage.saveEvent(CalendarEvent(title: 'Lunch', period: period));
+
+    final event = await editEvent(
+      tester,
+      change: () =>
+          tester.enterText(find.widgetWithText(TextField, 'Title'), 'Dinner'),
+    );
+
+    expect(event.title, 'Dinner');
+    expect(event.period, period);
+  });
+
+  testWidgets(
+    'all-day event that gets a time has the time zone of the device',
+    (tester) async {
+      saveEvent(today.day);
+
+      final event = await editEvent(
+        tester,
+        change: () => tester.tap(find.byType(Switch)),
+      );
+
+      expect(
+        event.period,
+        TimedPeriod(
+          start: today.copyWith(hour: 9),
+          end: today.copyWith(hour: 10),
+          timeZoneId: 'Europe/Berlin',
+        ),
+      );
+    },
+  );
 }
