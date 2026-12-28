@@ -40,7 +40,10 @@ final class EventsByDay({
     }
 
     final byStart = a.period.startUtc.compareTo(b.period.startUtc);
-    return byStart != 0 ? byStart : compareAsciiLowerCase(a.title, b.title);
+    if (byStart != 0) return byStart;
+
+    final byTitle = compareAsciiLowerCaseNatural(a.title, b.title);
+    return byTitle != 0 ? byTitle : a.uid.compareTo(b.uid);
   }
 
   static DateTime _latest(DateTime a, DateTime b) => a.isAfter(b) ? a : b;

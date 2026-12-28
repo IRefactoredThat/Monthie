@@ -63,7 +63,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     return _db
         .select(
           'SELECT $_eventColumns FROM events '
-          'WHERE start_utc < ? AND end_utc >= ? ORDER BY uid',
+          'WHERE start_utc < ? AND end_utc >= ?',
           [_toSeconds(end), _toSeconds(start)],
         )
         .map(_readEvent)
