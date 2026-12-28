@@ -35,7 +35,7 @@ void main() {
   });
 
   test('draft without a time becomes an all-day event', () {
-    draft.hasTime = false;
+    draft.setAllDay(true);
     final period = (draft.toEvent() as ValidDraft).event.period;
     expect(
       period,
@@ -66,6 +66,37 @@ void main() {
     });
   }
 
+  test('all-day draft leaves out the day that starts at its end', () {
+    draft
+      ..end = DateTime(2026, 7, 3)
+      ..setAllDay(true);
+
+    expect(
+      (draft.toEvent() as ValidDraft).event.period,
+      AllDayPeriod(firstDay: DateTime(2026, 7), lastDay: DateTime(2026, 7, 2)),
+    );
+  });
+
+  test('end at midnight is kept when all day is turned on and off', () {
+    draft
+      ..end = DateTime(2026, 7, 3)
+      ..setAllDay(true)
+      ..setAllDay(false);
+
+    expect(draft.end, DateTime(2026, 7, 3));
+  });
+
+  test('all-day event has a length once it gets a time', () {
+    final event = CalendarEvent(
+      title: 'Trip',
+      period: AllDayPeriod(firstDay: start, lastDay: start),
+    );
+    final draft = EventDraft.fromEvent(event, 'UTC')..setAllDay(false);
+
+    expect(draft.start, DateTime(2026, 7, 1, 9));
+    expect(draft.end, DateTime(2026, 7, 1, 10));
+  });
+
   Matcher isInvalid(DraftError error) =>
       isA<InvalidDraft>().having((draft) => draft.error, 'error', error);
 
@@ -83,7 +114,7 @@ void main() {
 
   test('all-day draft ignores the times', () {
     draft
-      ..hasTime = false
+      ..setAllDay(true)
       ..end = DateTime(2026, 7, 1, 8);
 
     expect(draft.toEvent(), isA<ValidDraft>());

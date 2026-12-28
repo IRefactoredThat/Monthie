@@ -27,10 +27,11 @@ final class EventDraft({
   String location = '';
   String description = '';
   int typeId = EventType.defaultId;
-  bool hasTime = true;
+  bool _isAllDay = false;
+  bool _endedAtMidnight = false;
 
   bool get _endsBeforeStart =>
-      hasTime ? end.isBefore(start) : end.dayOnly.isBefore(start.dayOnly);
+      _isAllDay ? end.dayOnly.isBefore(start.dayOnly) : end.isBefore(start);
 
   void moveStart(DateTime newStart) {
     final length = end.difference(start);
@@ -38,6 +39,25 @@ final class EventDraft({
     // An end before the start is a mistake, so there is no length to keep.
     if (!length.isNegative) {
       end = newStart.add(length);
+    }
+  }
+
+  /// Whether the event covers whole days.
+  bool get isAllDay => _isAllDay;
+
+  /// Turns whole days on or off, and keeps the end on the same last day.
+  void setAllDay(bool value) {
+    if (value == _isAllDay) return;
+    _isAllDay = value;
+
+    if (value) {
+      _endedAtMidnight = end == end.dayOnly && end.isAfter(start);
+      if (_endedAtMidnight) {
+        // midnight would count as next day so keep end at previous day
+        end = end.subtract(const Duration(microseconds: 1));
+      }
+    } else if (_endedAtMidnight) {
+      end = DateTime(end.year, end.month, end.day + 1);
     }
   }
 
@@ -52,9 +72,9 @@ final class EventDraft({
         location: location.trim(),
         description: description.trim(),
         typeId: typeId,
-        period: hasTime
-            ? TimedPeriod(start: start, end: end, timeZoneId: timeZoneId)
-            : AllDayPeriod(firstDay: start, lastDay: end),
+        period: _isAllDay
+            ? AllDayPeriod(firstDay: start, lastDay: end)
+            : TimedPeriod(start: start, end: end, timeZoneId: timeZoneId),
       ),
     );
   }
@@ -63,13 +83,13 @@ final class EventDraft({
     final period = event.period;
     final draft = EventDraft(
       uid: event.uid,
-      start: period.start,
-      // The end of an all-day period is midnight after its last day.
-      end: period.isAllDay ? period.lastDay : period.end,
+      start: period.isAllDay ? period.firstDay.copyWith(hour: 9) : period.start,
+      end: period.isAllDay ? period.lastDay.copyWith(hour: 10) : period.end,
       timeZoneId: timeZoneId,
     );
     draft.description = event.description;
-    draft.hasTime = !period.isAllDay;
+    // Not [setAllDay], as the end is already on the last day.
+    draft._isAllDay = period.isAllDay;
     draft.location = event.location;
     draft.title = event.title;
     draft.typeId = event.typeId;

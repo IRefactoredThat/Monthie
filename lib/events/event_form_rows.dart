@@ -68,14 +68,14 @@ class const TextRow({
   }
 }
 
-/// Buttons to pick a date and, if [hasTime], a time.
+/// Buttons to pick a date and, unless [isAllDay], a time.
 class const DateTimeRow({
   super.key,
   required final IconData icon,
   required final String name,
   required final DateTime value,
   required final ValueChanged<DateTime> onChanged,
-  final bool hasTime = true,
+  final bool isAllDay = false,
 }) extends StatelessWidget {
   static final _date = DateFormat('E, d MMM y');
   static final _time = DateFormat.Hm();
@@ -121,7 +121,7 @@ class const DateTimeRow({
               onPressed: () => _pickDate(context),
               child: Text(_date.format(value)),
             ),
-            if (hasTime)
+            if (!isAllDay)
               OutlinedButton(
                 onPressed: () => _pickTime(context),
                 child: Text(_time.format(value)),

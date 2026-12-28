@@ -120,15 +120,15 @@ class _EventFormState() extends State<EventForm> {
                 secondary: const Icon(Icons.schedule),
                 title: const Text('All day'),
                 subtitle: const Text('Has no time, only a day'),
-                value: !widget.eventDraft.hasTime,
+                value: widget.eventDraft.isAllDay,
                 onChanged: (isAllDay) =>
-                    setState(() => widget.eventDraft.hasTime = !isAllDay),
+                    setState(() => widget.eventDraft.setAllDay(isAllDay)),
               ),
               DateTimeRow(
                 icon: Icons.calendar_month,
                 name: 'Start',
                 value: widget.eventDraft.start,
-                hasTime: widget.eventDraft.hasTime,
+                isAllDay: widget.eventDraft.isAllDay,
                 onChanged: (start) =>
                     setState(() => widget.eventDraft.moveStart(start)),
               ),
@@ -136,7 +136,7 @@ class _EventFormState() extends State<EventForm> {
                 icon: Icons.calendar_month,
                 name: 'End',
                 value: widget.eventDraft.end,
-                hasTime: widget.eventDraft.hasTime,
+                isAllDay: widget.eventDraft.isAllDay,
                 onChanged: (end) {
                   setState(() => widget.eventDraft.end = end);
                 },
