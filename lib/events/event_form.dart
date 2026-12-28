@@ -14,17 +14,23 @@ class const EventForm({
 }
 
 class _EventFormState() extends State<EventForm> {
-  this {
+  late final _title = TextEditingController(text: widget.eventDraft.title);
+  late final _location = TextEditingController(
+    text: widget.eventDraft.location,
+  );
+  late final _description = TextEditingController(
+    text: widget.eventDraft.description,
+  );
+
+  @override
+  void initState() {
+    super.initState();
     _title.addListener(() => widget.eventDraft.title = _title.text);
     _location.addListener(() => widget.eventDraft.location = _location.text);
     _description.addListener(
       () => widget.eventDraft.description = _description.text,
     );
   }
-
-  final _title = TextEditingController();
-  final _location = TextEditingController();
-  final _description = TextEditingController();
 
   @override
   void dispose() {
@@ -42,7 +48,7 @@ class _EventFormState() extends State<EventForm> {
       case InvalidDraft(:final error):
         final message = switch (error) {
           .missingTitle => 'Enter a title',
-          .endsBeforeStart => "The end can't be after the start",
+          .endsBeforeStart => "The end can't be before the start",
         };
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -50,18 +56,49 @@ class _EventFormState() extends State<EventForm> {
     }
   }
 
+  Future<void> _delete(String uid) async {
+    final isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this event?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (isConfirmed != true || !mounted) return;
+
+    widget.eventStorage.deleteEvent(uid);
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final uid = widget.eventDraft.uid;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('New event'),
+        title: Text(uid == null ? 'New event' : 'Edit event'),
         actions: [
+          if (uid != null)
+            IconButton(
+              icon: const Icon(Icons.delete),
+              tooltip: 'Delete',
+              onPressed: () => _delete(uid),
+            ),
           SizedBox(
             width: 56, // Same as the slot of the close button.
             child: Center(
               child: IconButton(
                 icon: const Icon(Icons.check),
-                tooltip: 'Create',
+                tooltip: uid == null ? 'Create' : 'Save',
                 onPressed: _save,
               ),
             ),

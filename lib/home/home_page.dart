@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
+import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form.dart';
+import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/local_time_zone.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
@@ -34,6 +36,15 @@ class _MyHomePageState() extends State<MyHomePage> {
     _pageControler.jumpToPage(MonthGrid.monthToIndex(today));
   }
 
+  Future<void> _editEvent(CalendarEvent event) async {
+    final timeZoneId = switch (event.period) {
+      TimedPeriod(:final timeZoneId) => timeZoneId,
+      AllDayPeriod() => await getLocalTimeZoneId(),
+    };
+    final eventDraft = EventDraft.fromEvent(event, timeZoneId);
+    _showEventForm(eventDraft);
+  }
+
   Future<void> _addNewEvent() async {
     final timeZoneId = await getLocalTimeZoneId();
     final day = _selectedDate.value;
@@ -44,6 +55,10 @@ class _MyHomePageState() extends State<MyHomePage> {
       timeZoneId: timeZoneId,
     );
 
+    _showEventForm(eventDraft);
+  }
+
+  void _showEventForm(EventDraft eventDraft) {
     if (!mounted) {
       return;
     }
@@ -105,6 +120,7 @@ class _MyHomePageState() extends State<MyHomePage> {
                 valueListenable: _selectedDate,
                 builder: (context, date, child) => DayEvents(
                   date: date,
+                  onEventTap: _editEvent,
                   events: EventsByDay(
                     events: widget.eventStorage.getEvents(
                       firstDay: date,

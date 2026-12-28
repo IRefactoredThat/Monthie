@@ -18,6 +18,9 @@ final class EventDraft({
   required this.start,
   required this.end,
   required final String timeZoneId,
+
+  /// The [CalendarEvent.uid] of the edited event, or `null` for a new event.
+  final String? uid,
 }) {
   String title = '';
   DateTime start, end;
@@ -44,6 +47,7 @@ final class EventDraft({
 
     return ValidDraft(
       CalendarEvent(
+        uid: uid,
         title: title.trim(),
         location: location.trim(),
         description: description.trim(),
@@ -53,5 +57,22 @@ final class EventDraft({
             : AllDayPeriod(firstDay: start, lastDay: end),
       ),
     );
+  }
+
+  static EventDraft fromEvent(CalendarEvent event, String timeZoneId) {
+    final period = event.period;
+    final draft = EventDraft(
+      uid: event.uid,
+      start: period.start,
+      // The end of an all-day period is midnight after its last day.
+      end: period.isAllDay ? period.lastDay : period.end,
+      timeZoneId: timeZoneId,
+    );
+    draft.description = event.description;
+    draft.hasTime = !period.isAllDay;
+    draft.location = event.location;
+    draft.title = event.title;
+    draft.typeId = event.typeId;
+    return draft;
   }
 }

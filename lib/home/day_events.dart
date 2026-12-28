@@ -3,11 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/home/event_card.dart';
 
-/// A day's date above the events planned for it.
-class const DayEvents({super.key, required this.date, required this.events})
-    extends StatelessWidget {
+/// Events planned for the day.
+class const DayEvents({
+  super.key,
+  required this.date,
+  required this.events,
+  required this.onEventTap,
+}) extends StatelessWidget {
   final DateTime date;
   final List<CalendarEvent> events;
+  final ValueChanged<CalendarEvent> onEventTap;
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +41,13 @@ class const DayEvents({super.key, required this.date, required this.events})
                       bottom: 16 + MediaQuery.paddingOf(context).bottom,
                     ),
                     itemCount: events.length,
-                    itemBuilder: (context, index) =>
-                        EventCard(event: events[index]),
+                    itemBuilder: (context, index) {
+                      final event = events[index];
+                      return EventCard(
+                        event: event,
+                        onTap: () => onEventTap(event),
+                      );
+                    },
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 6),
                   ),

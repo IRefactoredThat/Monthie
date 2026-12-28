@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_period.dart';
 
@@ -41,6 +42,29 @@ void main() {
       AllDayPeriod(firstDay: DateTime(2026, 7), lastDay: DateTime(2026, 7, 2)),
     );
   });
+
+  for (final period in [
+    TimedPeriod(start: start, end: end, timeZoneId: 'Europe/Berlin'),
+    AllDayPeriod(firstDay: start, lastDay: end),
+  ]) {
+    test('unchanged draft of an event keeps its ${period.runtimeType}', () {
+      final original = CalendarEvent(
+        title: 'Trip',
+        location: 'Berlin',
+        description: 'By train',
+        period: period,
+      );
+      final draft = EventDraft.fromEvent(original, 'Europe/Berlin');
+
+      final ValidDraft(:event) = draft.toEvent() as ValidDraft;
+      expect(event.uid, original.uid);
+      expect(event.title, 'Trip');
+      expect(event.location, 'Berlin');
+      expect(event.description, 'By train');
+      expect(event.typeId, original.typeId);
+      expect(event.period, period);
+    });
+  }
 
   Matcher isInvalid(DraftError error) =>
       isA<InvalidDraft>().having((draft) => draft.error, 'error', error);

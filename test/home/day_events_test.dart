@@ -11,11 +11,13 @@ void main() {
     DateTime date,
     EventPeriod period, {
     String location = '',
+    ValueChanged<CalendarEvent>? onEventTap,
   }) => tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: DayEvents(
           date: date,
+          onEventTap: onEventTap ?? (_) {},
           events: EventsByDay(
             events: [
               CalendarEvent(
@@ -98,6 +100,14 @@ void main() {
     await pumpDay(tester, DateTime(2026, 5, 5), oneDay, location: 'Cafe');
     expect(find.byIcon(Icons.location_on), findsOne);
     expect(find.text('Cafe'), findsOne);
+  });
+
+  testWidgets('tapped event is passed on', (tester) async {
+    final tapped = <CalendarEvent>[];
+    await pumpDay(tester, DateTime(2026, 5, 5), oneDay, onEventTap: tapped.add);
+    await tester.tap(find.text('Trip'));
+
+    expect(tapped.single.title, 'Trip');
   });
 
   testWidgets('long location stays on one line', (tester) async {

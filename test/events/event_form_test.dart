@@ -15,17 +15,21 @@ void main() {
   tearDown(() => eventStorage.dispose());
 
   /// Opens the form for an event from 09:00 to 10:00 on [day].
-  Future<void> openForm(WidgetTester tester) async {
+  ///
+  /// Opens it for [event] instead if there is one.
+  Future<void> openForm(WidgetTester tester, {CalendarEvent? event}) async {
     // High enough to show every row without scrolling.
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(400, 1200);
     addTearDown(tester.view.reset);
 
-    final eventDraft = EventDraft(
-      timeZoneId: 'Asia/Kolkata',
-      start: DateTime(day.year, day.month, day.day, 9),
-      end: DateTime(day.year, day.month, day.day, 10),
-    );
+    final eventDraft = event != null
+        ? EventDraft.fromEvent(event, 'Asia/Kolkata')
+        : EventDraft(
+            timeZoneId: 'Asia/Kolkata',
+            start: DateTime(day.year, day.month, day.day, 9),
+            end: DateTime(day.year, day.month, day.day, 10),
+          );
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     tester
         .state<NavigatorState>(find.byType(Navigator))
@@ -74,6 +78,54 @@ void main() {
       ),
     );
     expect(find.byType(EventForm), findsNothing);
+  });
+
+  CalendarEvent saveLunch() {
+    final event = CalendarEvent(
+      title: 'Lunch',
+      location: 'Cafe',
+      description: 'Bring cake',
+      period: AllDayPeriod(firstDay: day, lastDay: day),
+    );
+    eventStorage.saveEvent(event);
+    return event;
+  }
+
+  testWidgets('edited event replaces the saved one', (tester) async {
+    final lunch = saveLunch();
+    await openForm(tester, event: lunch);
+    expect(find.text('Edit event'), findsOne);
+    expect(find.text('Cafe'), findsOne);
+    expect(find.text('Bring cake'), findsOne);
+
+    await enterText(tester, 'Title', 'Dinner');
+    await tapAndSettle(tester, find.byTooltip('Save'));
+
+    final event = savedEvents().single;
+    expect(event.uid, lunch.uid);
+    expect(event.title, 'Dinner');
+    expect(event.location, 'Cafe');
+    expect(event.period, lunch.period);
+    expect(find.byType(EventForm), findsNothing);
+  });
+
+  testWidgets('event is only deleted once confirmed', (tester) async {
+    await openForm(tester, event: saveLunch());
+    await tapAndSettle(tester, find.byTooltip('Delete'));
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(savedEvents(), hasLength(1));
+    expect(find.byType(EventForm), findsOne);
+
+    await tapAndSettle(tester, find.byTooltip('Delete'));
+    await tapAndSettle(tester, find.text('Delete'));
+    expect(savedEvents(), isEmpty);
+    expect(find.byType(EventForm), findsNothing);
+  });
+
+  testWidgets('new event has no delete button', (tester) async {
+    await openForm(tester);
+
+    expect(find.byTooltip('Delete'), findsNothing);
   });
 
   testWidgets('event without a title is not saved', (tester) async {
