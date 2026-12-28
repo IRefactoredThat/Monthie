@@ -113,6 +113,62 @@ void main() {
     ]);
   });
 
+  test('new event types are added with their own ids', () {
+    const work = EventType(title: 'Work', color: 0xFF112233);
+    const school = EventType(title: 'School', color: 0xFF445566);
+
+    final workId = storage.saveEventType(work);
+    final schoolId = storage.saveEventType(school);
+
+    expect(storage.getEventTypes().skip(1), [
+      EventType(id: workId, title: work.title, color: work.color),
+      EventType(id: schoolId, title: school.title, color: school.color),
+    ]);
+  });
+
+  test('saving an existing event type replaces it', () {
+    final id = storage.saveEventType(
+      const EventType(title: 'Work', color: 0xFF112233),
+    );
+    final updated = EventType(id: id, title: 'Office', color: 0xFF445566);
+
+    expect(storage.saveEventType(updated), id);
+    expect(storage.getEventTypes().skip(1), [updated]);
+  });
+
+  test('events of a deleted type move to the default type', () {
+    CalendarEvent eventOf(int typeId) => CalendarEvent(
+      title: 'Event',
+      typeId: typeId,
+      period: allDay(22).period,
+    );
+    final deletedId = storage.saveEventType(
+      const EventType(title: 'Work', color: 0xFF112233),
+    );
+    final keptId = storage.saveEventType(
+      const EventType(title: 'School', color: 0xFF445566),
+    );
+    final movedUid = storage.saveEvent(eventOf(deletedId));
+    final otherUid = storage.saveEvent(eventOf(keptId));
+
+    storage.deleteEventType(deletedId);
+
+    expect(storage.getEventTypes().map((type) => type.id), [
+      EventType.defaultId,
+      keptId,
+    ]);
+    expect(storage.getEvent(movedUid)?.typeId, EventType.defaultId);
+    expect(storage.getEvent(otherUid)?.typeId, keptId);
+  });
+
+  test("default event type can't be deleted", () {
+    final types = storage.getEventTypes();
+
+    storage.deleteEventType(EventType.defaultId);
+
+    expect(storage.getEventTypes(), types);
+  });
+
   test('event of a missing type is rejected', () {
     final event = CalendarEvent(
       title: 'Event',
@@ -129,8 +185,12 @@ void main() {
 
     final uid = storage.saveEvent(allDay(22));
     storage.deleteEvent(uid);
+    final typeId = storage.saveEventType(
+      const EventType(title: 'Work', color: 0xFF112233),
+    );
+    storage.deleteEventType(typeId);
 
-    expect(changeCount, 2);
+    expect(changeCount, 4);
   });
 
   test('events are kept when the database is opened again', () {
