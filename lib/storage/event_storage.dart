@@ -28,8 +28,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     INSERT INTO event_types (id, title, color)
     VALUES (${EventType.defaultId}, '$_defaultTypeTitle', ${EventType.defaultColor});
     CREATE TABLE events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      uid TEXT NOT NULL UNIQUE,
+      uid TEXT PRIMARY KEY NOT NULL,
       title TEXT NOT NULL,
       location TEXT NOT NULL,
       description TEXT NOT NULL,
@@ -45,7 +44,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
   ];
 
   static const _eventColumns =
-      'id, uid, title, location, description, type_id, '
+      'uid, title, location, description, type_id, '
       'start_utc, end_utc, is_all_day, time_zone_id';
 
   final Database _db = sqlite3.open(path);
@@ -64,23 +63,23 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     return _db
         .select(
           'SELECT $_eventColumns FROM events '
-          'WHERE start_utc < ? AND end_utc >= ? ORDER BY id',
+          'WHERE start_utc < ? AND end_utc >= ? ORDER BY uid',
           [_toSeconds(end), _toSeconds(start)],
         )
         .map(_readEvent)
         .toList();
   }
 
-  /// The event with an [id], or `null` if it doesn't exist.
-  CalendarEvent? getEvent(int id) => _db
-      .select('SELECT $_eventColumns FROM events WHERE id = ?', [id])
+  /// The event with the given [uid], or `null` if it doesn't exist.
+  CalendarEvent? getEvent(String uid) => _db
+      .select('SELECT $_eventColumns FROM events WHERE uid = ?', [uid])
       .map(_readEvent)
       .firstOrNull;
 
   /// Adds an event, or replaces the one with the same [CalendarEvent.uid].
   ///
   /// Returns the key of the event.
-  int saveEvent(CalendarEvent event) {
+  String saveEvent(CalendarEvent event) {
     final period = event.period;
     final rows = _db.select(
       '''
@@ -98,7 +97,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         end_utc = excluded.end_utc,
         is_all_day = excluded.is_all_day,
         time_zone_id = excluded.time_zone_id
-      RETURNING id
+      RETURNING uid
       ''',
       [
         event.uid,
@@ -117,12 +116,12 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     );
 
     notifyListeners();
-    return rows.single['id'] as int;
+    return rows.single['uid'] as String;
   }
 
-  /// Deletes the event with an [id].
-  void deleteEvent(int id) {
-    _db.execute('DELETE FROM events WHERE id = ?', [id]);
+  /// Deletes the event with the given [uid].
+  void deleteEvent(String uid) {
+    _db.execute('DELETE FROM events WHERE uid = ?', [uid]);
     notifyListeners();
   }
 
@@ -163,7 +162,6 @@ final class EventStorage({required String path}) extends ChangeNotifier {
   }
 
   static CalendarEvent _readEvent(Row row) => CalendarEvent(
-    id: row['id'] as int,
     uid: row['uid'] as String,
     title: row['title'] as String,
     location: row['location'] as String,

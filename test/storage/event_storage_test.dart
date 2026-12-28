@@ -49,26 +49,25 @@ void main() {
       ),
       allDay(24, 26),
     ]) {
-      final id = storage.saveEvent(event);
+      final uid = storage.saveEvent(event);
 
-      expect(storage.getEvent(id)?.id, id);
-      expectSame(storage.getEvent(id), event);
+      expect(storage.getEvent(uid)?.uid, uid);
+      expectSame(storage.getEvent(uid), event);
     }
   });
 
   test('saving an existing event replaces it', () {
     final event = allDay(22);
-    final id = storage.saveEvent(event);
+    final uid = storage.saveEvent(event);
     final updated = CalendarEvent(
-      id: id,
       uid: event.uid,
       title: 'Updated',
       period: allDay(23).period,
     );
 
-    expect(storage.saveEvent(updated), id);
+    expect(storage.saveEvent(updated), uid);
     expect(eventsOn(22), hasLength(1));
-    expectSame(storage.getEvent(id), updated);
+    expectSame(storage.getEvent(uid), updated);
   });
 
   test('range includes events that only overlap it', () {
@@ -97,11 +96,11 @@ void main() {
   });
 
   test('deleted event is gone', () {
-    final id = storage.saveEvent(allDay(22));
+    final uid = storage.saveEvent(allDay(22));
 
-    storage.deleteEvent(id);
+    storage.deleteEvent(uid);
 
-    expect(storage.getEvent(id), isNull);
+    expect(storage.getEvent(uid), isNull);
   });
 
   test('new database has the default type', () {
@@ -128,8 +127,8 @@ void main() {
     var changeCount = 0;
     storage.addListener(() => changeCount++);
 
-    final id = storage.saveEvent(allDay(22));
-    storage.deleteEvent(id);
+    final uid = storage.saveEvent(allDay(22));
+    storage.deleteEvent(uid);
 
     expect(changeCount, 2);
   });
@@ -141,12 +140,12 @@ void main() {
     final event = allDay(22);
 
     final first = EventStorage(path: path);
-    final id = first.saveEvent(event);
+    final uid = first.saveEvent(event);
     first.dispose();
 
     final second = EventStorage(path: path);
     addTearDown(second.dispose);
-    expectSame(second.getEvent(id), event);
+    expectSame(second.getEvent(uid), event);
     expect(second.getEventTypes(), hasLength(1));
   });
 }
