@@ -137,6 +137,49 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       ),
   ];
 
+  /// Updates an event type if it [EventType.hasId], otherwise adds it.
+  ///
+  /// Returns the key of the event type.
+  int saveEventType(EventType eventType) {
+    final rows = _db.select(
+      '''
+      INSERT INTO event_types (
+        id, title, color
+      )
+      VALUES (?, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET
+        title = excluded.title,
+        color = excluded.color
+      RETURNING id
+      ''',
+      [
+        // A null id makes SQLite pick the next one.
+        eventType.hasId ? eventType.id : null,
+        eventType.title,
+        eventType.color,
+      ],
+    );
+
+    notifyListeners();
+    return rows.single['id'] as int;
+  }
+
+  /// Deletes the event type with the given [id], and moves its events to the
+  /// [EventType.defaultId].
+  ///
+  /// Does nothing for [EventType.defaultId], which always exists.
+  void deleteEventType(int id) {
+    if (id == EventType.defaultId) return;
+    _transaction(() {
+      _db.execute('UPDATE events SET type_id = ? WHERE type_id = ?', [
+        EventType.defaultId,
+        id,
+      ]);
+      _db.execute('DELETE FROM event_types WHERE id = ?', [id]);
+    });
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _db.close();
@@ -149,15 +192,21 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       version < _migrations.length;
       version++
     ) {
-      _db.execute('BEGIN');
-      try {
+      _transaction(() {
         _db.execute(_migrations[version]);
         _db.userVersion = version + 1;
-        _db.execute('COMMIT');
-      } catch (_) {
-        _db.execute('ROLLBACK');
-        rethrow;
-      }
+      });
+    }
+  }
+
+  void _transaction(void Function() action) {
+    _db.execute('BEGIN');
+    try {
+      action();
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
     }
   }
 
