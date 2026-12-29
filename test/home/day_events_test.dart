@@ -17,6 +17,7 @@ void main() {
       home: Scaffold(
         body: DayEvents(
           date: date,
+          typeColors: const {},
           onEventTap: onEventTap ?? (_) {},
           events: EventsByDay(
             events: [

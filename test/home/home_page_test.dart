@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_form.dart';
 import 'package:monthie/events/event_period.dart';
+import 'package:monthie/events/event_type.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/event_card.dart';
@@ -262,4 +263,28 @@ void main() {
       );
     },
   );
+
+  testWidgets('event is shown in the color of its type', (tester) async {
+    const color = Color(0xFF4285F4);
+    final typeId = eventStorage.saveEventType(
+      EventType(title: 'Work', color: color.toARGB32()),
+    );
+    eventStorage.saveEvent(
+      CalendarEvent(
+        title: 'Meeting',
+        typeId: typeId,
+        period: AllDayPeriod(firstDay: today, lastDay: today),
+      ),
+    );
+    await pumpHomePage(tester);
+
+    expect(tester.widget<EventCard>(find.byType(EventCard)).color, color);
+    final dot = tester.widget<Container>(
+      find.descendant(
+        of: find.descendant(of: cell(today), matching: find.byType(EventDots)),
+        matching: find.byType(Container),
+      ),
+    );
+    expect((dot.decoration! as BoxDecoration).color, color);
+  });
 }

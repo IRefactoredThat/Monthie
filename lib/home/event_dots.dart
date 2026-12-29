@@ -6,6 +6,9 @@ import 'package:monthie/events/event_type.dart';
 class const EventDots({
   super.key,
   required final List<CalendarEvent> events,
+
+  /// The color of each event type by its id.
+  required final Map<int, int> typeColors,
   final double opacity = 1,
 }) extends StatelessWidget {
   static const maxCount = 3;
@@ -16,13 +19,13 @@ class const EventDots({
       mainAxisSize: .min,
       spacing: 3,
       children: [
-        for (final _ in events.take(maxCount))
+        for (final event in events.take(maxCount))
           Container(
             width: 5,
             height: 5,
             decoration: BoxDecoration(
               shape: .circle,
-              color: const Color(EventType.defaultColor)
+              color: Color(typeColors[event.typeId] ?? EventType.defaultColor)
                   .withValues(alpha: opacity),
             ),
           ),

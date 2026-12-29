@@ -121,6 +121,7 @@ class _MyHomePageState() extends State<MyHomePage> {
                 builder: (context, date, child) => DayEvents(
                   date: date,
                   onEventTap: _editEvent,
+                  typeColors: widget.eventStorage.getTypeColors(),
                   events: EventsByDay(
                     events: widget.eventStorage.getEvents(
                       firstDay: date,

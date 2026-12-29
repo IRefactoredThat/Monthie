@@ -11,6 +11,7 @@ class const DayCell({
   required this.selectedDate,
   required this.onSelected,
   required this.events,
+  required this.typeColors,
 }) extends StatelessWidget {
   static const _otherMonthOpacity = 0.3;
   static const _dotsAlignment = Alignment(0, 0.65);
@@ -20,6 +21,9 @@ class const DayCell({
   final ValueListenable<DateTime> selectedDate;
   final ValueChanged<DateTime> onSelected;
   final EventsByDay events;
+
+  /// The color of each event type by its id.
+  final Map<int, int> typeColors;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +70,7 @@ class const DayCell({
                     alignment: _dotsAlignment,
                     child: EventDots(
                       events: events[date],
+                      typeColors: typeColors,
                       opacity: isInMonth ? 1 : _otherMonthOpacity,
                     ),
                   ),

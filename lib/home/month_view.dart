@@ -34,6 +34,8 @@ class const MonthView({
       lastDay: lastDay,
     );
 
+    final typeColors = eventStorage.getTypeColors();
+
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = 8.0;
@@ -57,6 +59,7 @@ class const MonthView({
                 selectedDate: selectedDate,
                 onSelected: onDaySelected,
                 events: events,
+                typeColors: typeColors,
               ),
           ],
         );
