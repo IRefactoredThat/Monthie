@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/events/confirm_delete.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form_rows.dart';
 import 'package:monthie/events/event_type.dart';
+import 'package:monthie/events/event_type_sheet.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 class const EventForm({
@@ -56,24 +58,34 @@ class _EventFormState() extends State<EventForm> {
     }
   }
 
-  Future<void> _delete(String uid) async {
-    final isConfirmed = await showDialog<bool>(
+  Future<void> _pickType() async {
+    final eventDraft = widget.eventDraft;
+    final pickedId = await showModalBottomSheet<int>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this event?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
+      isScrollControlled: true, // Lets the sheet grow above the keyboard.
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => EventTypeSheet(
+        eventStorage: widget.eventStorage,
+        selectedId: eventDraft.typeId,
       ),
     );
-    if (isConfirmed != true || !mounted) return;
+    if (!mounted) return;
+
+    // Also without a pick, as the current type may have been edited or deleted.
+    setState(() {
+      final id = pickedId ?? eventDraft.typeId;
+      eventDraft.typeId =
+          widget.eventStorage.getEventType(id)?.id ?? EventType.defaultId;
+    });
+  }
+
+  Future<void> _delete(String uid) async {
+    final isConfirmed = await confirmDelete(
+      context,
+      title: 'Delete this event?',
+    );
+    if (!isConfirmed || !mounted) return;
 
     widget.eventStorage.deleteEvent(uid);
     Navigator.pop(context);
@@ -82,6 +94,9 @@ class _EventFormState() extends State<EventForm> {
   @override
   Widget build(BuildContext context) {
     final uid = widget.eventDraft.uid;
+    final eventType = widget.eventStorage.getEventType(
+      widget.eventDraft.typeId,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -149,12 +164,14 @@ class _EventFormState() extends State<EventForm> {
               ListTile(
                 leading: const Icon(Icons.label),
                 title: const Text('Event type'),
-                subtitle: const Text('Personal'),
-                trailing: const CircleAvatar(
+                subtitle: Text(eventType?.title ?? ''),
+                trailing: CircleAvatar(
                   radius: 14,
-                  backgroundColor: Color(EventType.defaultColor),
+                  backgroundColor: Color(
+                    eventType?.color ?? EventType.defaultColor,
+                  ),
                 ),
-                onTap: () {},
+                onTap: _pickType,
               ),
               TextRow(
                 icon: Icons.location_on,

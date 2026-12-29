@@ -4,6 +4,8 @@ import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form.dart';
 import 'package:monthie/events/event_period.dart';
+import 'package:monthie/events/event_type.dart';
+import 'package:monthie/events/event_type_sheet.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 void main() {
@@ -223,5 +225,131 @@ void main() {
     await tapAndSettle(tester, find.text('Cancel'));
 
     expect(find.text('Wed, 15 Jul 2026'), findsExactly(2));
+  });
+
+  group('event type', () {
+    const blue = 0xFF4285F4;
+
+    int addWork() =>
+        eventStorage.saveEventType(const EventType(title: 'Work', color: blue));
+
+    CalendarEvent saveEventOf(int typeId) {
+      final event = CalendarEvent(
+        title: 'Meeting',
+        typeId: typeId,
+        period: AllDayPeriod(firstDay: day, lastDay: day),
+      );
+      eventStorage.saveEvent(event);
+      return event;
+    }
+
+    Future<void> openSheet(WidgetTester tester) =>
+        tapAndSettle(tester, find.text('Event type'));
+
+    /// Expects the closed sheet's form to show a type.
+    void expectShown(WidgetTester tester, String title, int color) {
+      expect(find.byType(EventTypeSheet), findsNothing);
+      expect(find.text(title), findsOne);
+      expect(
+        tester.widget<CircleAvatar>(find.byType(CircleAvatar)).backgroundColor,
+        Color(color),
+      );
+    }
+
+    testWidgets('picked type is shown and saved', (tester) async {
+      final workId = addWork();
+      await openForm(tester);
+      await enterText(tester, 'Title', 'Meeting');
+      await openSheet(tester);
+      await tapAndSettle(tester, find.text('Work'));
+      expectShown(tester, 'Work', blue);
+
+      await create(tester);
+      expect(savedEvents().single.typeId, workId);
+    });
+
+    testWidgets('new type is added and picked', (tester) async {
+      await openForm(tester);
+      await enterText(tester, 'Title', 'Meeting');
+      await openSheet(tester);
+      await tapAndSettle(tester, find.text('New type'));
+
+      // Does nothing without a name.
+      await tapAndSettle(tester, find.text('Add type'));
+      expect(eventStorage.getEventTypes(), hasLength(1));
+
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), ' Work ');
+      await tapAndSettle(tester, find.byTooltip('Blue'));
+      await tapAndSettle(tester, find.text('Add type'));
+      expectShown(tester, 'Work', blue);
+
+      await create(tester);
+      final work = eventStorage.getEventTypes().last;
+      expect(work, EventType(id: work.id, title: 'Work', color: blue));
+      expect(savedEvents().single.typeId, work.id);
+    });
+
+    testWidgets('edited type is updated in the form', (tester) async {
+      await openForm(tester, event: saveEventOf(addWork()));
+      await openSheet(tester);
+      await tapAndSettle(tester, find.byTooltip('Edit Work'));
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Office');
+      await tapAndSettle(tester, find.text('Save type'));
+
+      // Closes the sheet without picking a type.
+      await tester.tapAt(const Offset(200, 10));
+      await tester.pumpAndSettle();
+      expectShown(tester, 'Office', blue);
+    });
+
+    testWidgets('event whose type is deleted can still be saved', (
+      tester,
+    ) async {
+      await openForm(tester, event: saveEventOf(addWork()));
+      await openSheet(tester);
+      await tapAndSettle(tester, find.byTooltip('Edit Work'));
+      await tapAndSettle(tester, find.byTooltip('Delete type'));
+      await tapAndSettle(tester, find.text('Delete'));
+      await tester.tapAt(const Offset(200, 10));
+      await tester.pumpAndSettle();
+      expectShown(tester, 'Personal', EventType.defaultColor);
+
+      await tapAndSettle(tester, find.byTooltip('Save'));
+      expect(savedEvents().single.typeId, EventType.defaultId);
+    });
+
+    testWidgets("default type can't be deleted", (tester) async {
+      await openForm(tester);
+      await openSheet(tester);
+      await tapAndSettle(tester, find.byTooltip('Edit Personal'));
+
+      expect(find.byTooltip('Delete type'), findsNothing);
+    });
+
+    testWidgets('going back from the editor shows the types', (tester) async {
+      await openForm(tester);
+      await openSheet(tester);
+      await tapAndSettle(tester, find.text('New type'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Edit Personal'), findsOne);
+    });
+
+    testWidgets('editor fits above the keyboard', (tester) async {
+      await openForm(tester);
+      await openSheet(tester);
+      await tapAndSettle(tester, find.text('New type'));
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Add type'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getBottomLeft(find.text('Add type')).dy,
+        lessThanOrEqualTo(340),
+      );
+    });
   });
 }
