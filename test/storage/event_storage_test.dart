@@ -134,6 +134,7 @@ void main() {
 
     expect(storage.saveEventType(updated), id);
     expect(storage.getEventTypes().skip(1), [updated]);
+    expect(storage.getEventType(id), updated);
   });
 
   test('events of a deleted type move to the default type', () {
@@ -153,6 +154,7 @@ void main() {
 
     storage.deleteEventType(deletedId);
 
+    expect(storage.getEventType(deletedId), isNull);
     expect(storage.getEventTypes().map((type) => type.id), [
       EventType.defaultId,
       keptId,

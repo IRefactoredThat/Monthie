@@ -47,6 +47,8 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       'uid, title, location, description, type_id, '
       'start_utc, end_utc, is_all_day, time_zone_id';
 
+  static const _eventTypeColumns = 'id, title, color';
+
   final Database _db = sqlite3.open(path);
 
   /// The events that may be shown on the days from [firstDay] to [lastDay].
@@ -126,16 +128,21 @@ final class EventStorage({required String path}) extends ChangeNotifier {
   }
 
   /// Every event type, the default one first.
-  List<EventType> getEventTypes() => [
-    for (final row in _db.select(
-      'SELECT id, title, color FROM event_types ORDER BY id',
-    ))
-      EventType(
-        id: row['id'] as int,
-        title: row['title'] as String,
-        color: row['color'] as int,
-      ),
-  ];
+  List<EventType> getEventTypes() => _db
+      .select('SELECT $_eventTypeColumns FROM event_types ORDER BY id')
+      .map(_readEventType)
+      .toList();
+
+  /// The event type with the given [id], or `null` if it doesn't exist.
+  EventType? getEventType(int id) => _db
+      .select('SELECT $_eventTypeColumns FROM event_types WHERE id = ?', [id])
+      .map(_readEventType)
+      .firstOrNull;
+
+  /// The color of every event type by its id, to show many events at once.
+  Map<int, int> getTypeColors() => {
+    for (final type in getEventTypes()) type.id: type.color,
+  };
 
   /// Updates an event type if it [EventType.hasId], otherwise adds it.
   ///
@@ -222,6 +229,12 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       isAllDay: row['is_all_day'] == 1,
       timeZoneId: row['time_zone_id'] as String,
     ),
+  );
+
+  static EventType _readEventType(Row row) => EventType(
+    id: row['id'] as int,
+    title: row['title'] as String,
+    color: row['color'] as int,
   );
 
   static int _toSeconds(DateTime date) =>
