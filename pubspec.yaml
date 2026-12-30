@@ -38,6 +38,7 @@ dependencies:
   sqlite3: ^3.9.4
   path_provider: ^2.1.7
   flutter_timezone: ^5.1.1
+  material_color_utilities: ^0.13.0
 
 dev_dependencies:
   flutter_test:
