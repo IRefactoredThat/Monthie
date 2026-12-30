@@ -33,14 +33,19 @@ final class EventDraft({
   bool get _endsBeforeStart =>
       _isAllDay ? end.dayOnly.isBefore(start.dayOnly) : end.isBefore(start);
 
+  /// Moves the start, and the end by the same number of days and clock time.
   void moveStart(DateTime newStart) {
-    final length = end.difference(start);
+    final length = _asUtc(end).difference(_asUtc(start));
     start = newStart;
-    // An end before the start is a mistake, so there is no length to keep.
+    // An end before the start is a mistake, so there is no duration to add.
     if (!length.isNegative) {
-      end = newStart.add(length);
+      end = _asLocal(_asUtc(newStart).add(length));
     }
   }
+
+  static DateTime _asUtc(DateTime date) => date.copyWith(isUtc: true);
+
+  static DateTime _asLocal(DateTime date) => date.copyWith(isUtc: false);
 
   /// Whether the event covers whole days.
   bool get isAllDay => _isAllDay;

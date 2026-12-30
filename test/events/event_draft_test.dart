@@ -139,6 +139,41 @@ void main() {
     expect(draft.end, DateTime(2026, 7, 11, 15));
   });
 
+  // Every day of a year, to include those on which the clocks change in the
+  // time zone the tests run in.
+  final daysOf2026 = [for (var i = 1; i <= 365; i++) DateTime(2026, 1, i)];
+
+  test('moving the start keeps the number of whole days', () {
+    for (final day in daysOf2026) {
+      final draft =
+          EventDraft(
+              start: DateTime(2026, 7),
+              end: DateTime(2026, 7, 2),
+              timeZoneId: 'Europe/Berlin',
+            )
+            ..title = 'Holiday'
+            ..setAllDay(true)
+            ..moveStart(day);
+
+      expect(
+        (draft.toEvent() as ValidDraft).event.period,
+        AllDayPeriod(firstDay: day, lastDay: day),
+      );
+    }
+  });
+
+  test('moving the start keeps the time an event ends at', () {
+    for (final day in daysOf2026) {
+      final draft = EventDraft(
+        start: DateTime(2026, 7, 1, 22),
+        end: DateTime(2026, 7, 2, 8, 30),
+        timeZoneId: 'Europe/Berlin',
+      )..moveStart(DateTime(day.year, day.month, day.day, 21));
+
+      expect(draft.end, DateTime(day.year, day.month, day.day + 1, 7, 30));
+    }
+  });
+
   test('moving the start keeps an end that was before it', () {
     draft
       ..end = DateTime(2026, 7, 1, 8)
