@@ -5,6 +5,6 @@ Future<String> getLocalTimeZoneId() async {
   try {
     return (await FlutterTimezone.getLocalTimezone()).identifier;
   } on Exception {
-    return 'UTC'; // Only a label: the event's times are right without it.
+    return 'UTC';
   }
 }
