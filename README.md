@@ -25,6 +25,24 @@ flutter analyze
 flutter test
 ```
 
+## Android release
+
+Releases are signed with a key that is not in this repository. Describe it in
+`android/key.properties`, which Git ignores:
+
+```properties
+storeFile=/absolute/path/to/monthie.jks
+storePassword=...
+keyAlias=monthie
+keyPassword=...
+```
+
+Then build with:
+
+```sh
+flutter build apk --release
+```
+
 ## License
 
 [MIT](LICENSE)
