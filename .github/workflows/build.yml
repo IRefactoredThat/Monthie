@@ -63,8 +63,9 @@ jobs:
         include:
           - platform: android
             os: ubuntu-latest
-            command: flutter build apk --release
-            app: build/app/outputs/flutter-apk/app-release.apk
+            # One for each type of processor, as a single one would be three times as big.
+            command: flutter build apk --release --split-per-abi
+            app: build/app/outputs/flutter-apk/app-*-release.apk
           - platform: linux
             # The app doesn't run on systems older than the one it is built on.
             os: ubuntu-22.04
@@ -201,7 +202,9 @@ jobs:
       - name: Name the files after the version
         run: |
           mkdir release
-          mv apps/monthie-android/app-release.apk "release/monthie-$VERSION-android.apk"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            mv "apps/monthie-android/app-$abi-release.apk" "release/monthie-$VERSION-android-$abi.apk"
+          done
           mv apps/monthie-linux/monthie-linux-x64.tar.gz "release/monthie-$VERSION-linux-x64.tar.gz"
           mv apps/monthie-macos/monthie-macos.dmg "release/monthie-$VERSION-macos.dmg"
           (cd apps/monthie-windows && zip -qr "$GITHUB_WORKSPACE/release/monthie-$VERSION-windows-x64.zip" Monthie)

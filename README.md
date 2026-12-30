@@ -18,6 +18,10 @@ Download the file for your system from the
 
 ### Android
 
+There is an `.apk` for each type of processor. Almost all phones need the one that ends in
+`arm64-v8a`. If it doesn't install, your phone is probably older and needs `armeabi-v7a`. The
+`x86_64` one is for emulators and some Chromebooks.
+
 1. Open the `.apk` on your phone.
 2. If Android asks, allow your browser or file manager to install apps.
 3. Tap **Install**.
