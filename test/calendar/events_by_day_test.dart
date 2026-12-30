@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
+import 'package:monthie/events/repetition_rule.dart';
 
 void main() {
   // The week in which daylight saving starts in Berlin, on Sunday.
@@ -94,6 +95,24 @@ void main() {
       'lunch',
       'A late one',
     ]);
+  });
+
+  test('repeating event is on the days of each occurrence', () {
+    final eventsByDay = arrange([
+      allDay('Shift', march(1), march(2)).copyWith(
+        repetition: const RepetitionRule(unit: .day, interval: 3),
+        excludedDays: [march(25)],
+      ),
+    ]);
+
+    // It starts on the 22nd, 25th and 28th, among others.
+    expect(
+      [
+        for (var day = 23; day <= 29; day++)
+          if (eventsByDay[march(day)].isNotEmpty) day,
+      ],
+      [23, 28, 29],
+    );
   });
 
   // Only tests something in a time zone with daylight saving.

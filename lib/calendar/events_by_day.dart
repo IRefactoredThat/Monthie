@@ -4,15 +4,19 @@ import 'package:monthie/events/calendar_event.dart';
 
 /// Events arranged by the days they are shown on, from one day to another.
 ///
-/// An event is on each day it covers. On each day, all-day events come first,
-/// then the others by start and title.
+/// An event is on each day it covers, and a repeating one on those of each of its
+/// occurrences. On each day, all-day events come first, then the others by start
+/// and title.
 final class EventsByDay({
   required Iterable<CalendarEvent> events,
   required DateTime firstDay,
   required DateTime lastDay,
 }) {
   this {
-    for (final event in events.sorted(_compare)) {
+    final occurrences = events.expand(
+      (event) => event.getOccurrences(firstDay: firstDay, lastDay: lastDay),
+    );
+    for (final event in occurrences.sorted(_compare)) {
       final period = event.period;
       final firstShownDay = _latest(period.firstDay, firstDay.dayOnly);
       final lastShownDay = _earliest(period.lastDay, lastDay.dayOnly);
@@ -20,8 +24,7 @@ final class EventsByDay({
       for (
         var day = firstShownDay;
         !day.isAfter(lastShownDay);
-        // Not a duration of 24 hours, since days can be shorter or longer.
-        day = DateTime(day.year, day.month, day.day + 1)
+        day = day.addDays(1)
       ) {
         _eventsByDay.putIfAbsent(day, () => []).add(event);
       }
