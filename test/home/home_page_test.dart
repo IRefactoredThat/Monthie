@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_form.dart';
+import 'package:monthie/events/event_form_rows.dart';
 import 'package:monthie/events/event_period.dart';
+import 'package:monthie/events/repetition_rule.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/home/day_cell.dart';
 import 'package:monthie/home/day_events.dart';
@@ -136,6 +138,27 @@ void main() {
 
     expect(daysWithDots, [15]);
     expect(daysWithCards, [15]);
+  });
+
+  testWidgets('tapped occurrence of a repeating event is opened', (
+    tester,
+  ) async {
+    eventStorage.saveEvent(
+      CalendarEvent(
+        title: 'Training',
+        period: AllDayPeriod(firstDay: dayOfMonth(1), lastDay: dayOfMonth(1)),
+        repetition: const RepetitionRule(unit: .day),
+      ),
+    );
+    await pumpHomePage(tester);
+    await tester.tap(cell(dayOfMonth(15)));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.repeat), findsOne);
+
+    await tester.tap(find.byType(EventCard));
+    await tester.pumpAndSettle();
+    final start = tester.widget<DateTimeRow>(find.byType(DateTimeRow).first);
+    expect(DateUtils.dateOnly(start.value), dayOfMonth(15));
   });
 
   testWidgets('saved event is shown right away', (tester) async {

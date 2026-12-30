@@ -55,7 +55,24 @@ class const EventCard({
                       maxLines: 1,
                       overflow: .ellipsis,
                     ),
-                    Text(_periodText(event.period), style: detailStyle),
+                    Row(
+                      spacing: 4,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _periodText(event.period),
+                            style: detailStyle,
+                          ),
+                        ),
+                        if (event.repetition != null)
+                          Icon(
+                            Icons.repeat,
+                            size: 16,
+                            color: colors.onSurfaceVariant,
+                            semanticLabel: 'Repeats',
+                          ),
+                      ],
+                    ),
                     if (event.description.isNotEmpty)
                       Text(
                         event.description,
