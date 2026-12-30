@@ -1,6 +1,15 @@
+<div align="center">
+
+<img src="macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png" width="180" alt="">
+
 # Monthie
 
 Cross-platform calendar app, built with Flutter.
+
+[![Release](https://img.shields.io/github/v/release/IRefactoredThat/Monthie?label=release&color=6A5CE0)](https://github.com/IRefactoredThat/Monthie/releases/latest)
+[![Lines of code](https://img.shields.io/endpoint?url=https%3A%2F%2Fghloc.vercel.app%2Fapi%2FIRefactoredThat%2FMonthie%2Fbadge%3Ffilter%3D.dart%2524&label=lines%20of%20code&color=6A5CE0)](https://ghloc.vercel.app/IRefactoredThat/Monthie?filter=.dart%24)
+
+</div>
 
 ## Installation
 
