@@ -1,4 +1,4 @@
-package com.example.monthie
+package com.monthie.app
 
 import io.flutter.embedding.android.FlutterActivity
 
