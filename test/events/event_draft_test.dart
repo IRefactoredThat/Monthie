@@ -112,6 +112,35 @@ void main() {
   Matcher isInvalid(DraftError error) =>
       isA<InvalidDraft>().having((draft) => draft.error, 'error', error);
 
+  final changes = <String, void Function(EventDraft)>{
+    'title': (draft) => draft.title = 'Dinner',
+    'start': (draft) => draft.moveStart(DateTime(2026, 7, 3)),
+    'end': (draft) => draft.end = DateTime(2026, 7, 4),
+    'all day': (draft) => draft.setAllDay(true),
+    'location': (draft) => draft.location = 'Berlin',
+    'description': (draft) => draft.description = 'By train',
+    'type': (draft) => draft.typeId = 42,
+  };
+  for (final MapEntry(key: name, value: change) in changes.entries) {
+    test('draft has changes once its $name differs', () {
+      final draft = EventDraft.fromEvent(
+        CalendarEvent(
+          title: 'Trip',
+          period: TimedPeriod(
+            start: start,
+            end: end,
+            timeZoneId: 'Europe/Berlin',
+          ),
+        ),
+        'Europe/Berlin',
+      );
+      expect(draft.hasChanges, isFalse);
+
+      change(draft);
+      expect(draft.hasChanges, isTrue);
+    });
+  }
+
   test('draft with a blank title is not an event', () {
     draft.title = '  ';
 

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/events/confirm_delete.dart';
+import 'package:monthie/events/confirm.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/event_type_editor.dart';
 import 'package:monthie/storage/event_storage.dart';
@@ -39,9 +39,10 @@ class _EventTypeSheetState() extends State<EventTypeSheet> {
   }
 
   Future<void> _delete(EventType eventType) async {
-    final isConfirmed = await confirmDelete(
+    final isConfirmed = await confirm(
       context,
       title: 'Delete "${eventType.title}"?',
+      actionName: 'Delete',
       message: 'Its events are kept and move to the default type.',
     );
     if (!isConfirmed || !mounted) return;

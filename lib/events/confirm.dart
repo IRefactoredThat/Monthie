@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Asks whether to delete something, and returns whether the user agreed.
-Future<bool> confirmDelete(
+/// Asks whether to do something, and returns whether the user agreed.
+Future<bool> confirm(
   BuildContext context, {
   required String title,
+  required String actionName,
   String? message,
 }) async {
   final isConfirmed = await showDialog<bool>(
@@ -18,7 +19,7 @@ Future<bool> confirmDelete(
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Delete'),
+          child: Text(actionName),
         ),
       ],
     ),

@@ -14,6 +14,17 @@ final class const ValidDraft(final CalendarEvent event) extends DraftResult;
 
 final class const InvalidDraft(final DraftError error) extends DraftResult;
 
+/// The values of an [EventDraft] that the user can change.
+typedef _DraftValues = ({
+  String title,
+  DateTime start,
+  DateTime end,
+  bool isAllDay,
+  String location,
+  String description,
+  int typeId,
+});
+
 final class EventDraft({
   required this.start,
   required this.end,
@@ -21,14 +32,37 @@ final class EventDraft({
 
   /// The [CalendarEvent.uid] of the edited event, or `null` for a new event.
   final String? uid,
+  this.title = '',
+  this.location = '',
+  this.description = '',
+  this.typeId = EventType.defaultId,
+  bool isAllDay = false,
 }) {
-  String title = '';
+  String title;
   DateTime start, end;
-  String location = '';
-  String description = '';
-  int typeId = EventType.defaultId;
-  bool _isAllDay = false;
+  String location;
+  String description;
+  int typeId;
+  bool _isAllDay = isAllDay;
   bool _endedAtMidnight = false;
+  late final _DraftValues _initialValues;
+
+  this {
+    _initialValues = _values;
+  }
+
+  _DraftValues get _values => (
+    title: title,
+    start: start,
+    end: end,
+    isAllDay: _isAllDay,
+    location: location,
+    description: description,
+    typeId: typeId,
+  );
+
+  /// Whether any value differs from when the draft was created.
+  bool get hasChanges => _values != _initialValues;
 
   bool get _endsBeforeStart =>
       _isAllDay ? end.dayOnly.isBefore(start.dayOnly) : end.isBefore(start);
@@ -86,18 +120,16 @@ final class EventDraft({
 
   static EventDraft fromEvent(CalendarEvent event, String timeZoneId) {
     final period = event.period;
-    final draft = EventDraft(
+    return EventDraft(
       uid: event.uid,
       start: period.isAllDay ? period.firstDay.copyWith(hour: 9) : period.start,
       end: period.isAllDay ? period.lastDay.copyWith(hour: 10) : period.end,
       timeZoneId: timeZoneId,
+      title: event.title,
+      location: event.location,
+      description: event.description,
+      typeId: event.typeId,
+      isAllDay: period.isAllDay,
     );
-    draft.description = event.description;
-    // Not [setAllDay], as the end is already on the last day.
-    draft._isAllDay = period.isAllDay;
-    draft.location = event.location;
-    draft.title = event.title;
-    draft.typeId = event.typeId;
-    return draft;
   }
 }

@@ -124,6 +124,56 @@ void main() {
     expect(find.byType(EventForm), findsNothing);
   });
 
+  group('going back', () {
+    Future<void> goBack(WidgetTester tester) async {
+      await tester.pump(); // Shows entered text, as on a device.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('closes an unchanged form', (tester) async {
+      await openForm(tester, event: saveLunch());
+      await goBack(tester);
+
+      expect(find.byType(EventForm), findsNothing);
+    });
+
+    testWidgets('closes the form once changes are undone', (tester) async {
+      await openForm(tester, event: saveLunch());
+      await enterText(tester, 'Title', 'Dinner');
+      await tapAndSettle(tester, find.byType(Switch));
+      await enterText(tester, 'Title', 'Lunch');
+      await tapAndSettle(tester, find.byType(Switch));
+      await goBack(tester);
+
+      expect(find.byType(EventForm), findsNothing);
+    });
+
+    testWidgets('keeps changes unless they are discarded', (tester) async {
+      await openForm(tester, event: saveLunch());
+      await enterText(tester, 'Title', 'Dinner');
+
+      await goBack(tester);
+      await tapAndSettle(tester, find.text('Cancel'));
+      expect(find.byType(EventForm), findsOne);
+      expect(find.text('Dinner'), findsOne);
+
+      await tapAndSettle(tester, find.byType(BackButton));
+      await tapAndSettle(tester, find.text('Discard'));
+      expect(find.byType(EventForm), findsNothing);
+      expect(savedEvents().single.title, 'Lunch');
+    });
+
+    testWidgets('asks after a change without text', (tester) async {
+      await openForm(tester);
+      await tapAndSettle(tester, find.byType(Switch));
+      await goBack(tester);
+
+      expect(find.text('Discard changes?'), findsOne);
+      expect(find.byType(EventForm), findsOne);
+    });
+  });
+
   testWidgets('new event has no delete button', (tester) async {
     await openForm(tester);
 
