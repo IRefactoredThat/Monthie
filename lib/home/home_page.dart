@@ -84,9 +84,12 @@ class _MyHomePageState() extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        backgroundColor: colors.primaryContainer,
+        foregroundColor: colors.onPrimaryContainer,
         // Keeps the color of the month header below while events are scrolled.
         scrolledUnderElevation: 0,
         title: Text(widget.title),

@@ -14,11 +14,13 @@ class const MonthHeader({
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const .symmetric(horizontal: 8, vertical: 20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.inversePrimary,
+        color: colors.primaryContainer,
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(40),
           top: Radius.zero,
@@ -28,6 +30,7 @@ class const MonthHeader({
         children: [
           IconButton(
             icon: const Icon(Icons.chevron_left),
+            color: colors.onPrimaryContainer,
             tooltip: 'Previous month',
             onPressed: onPreviousMonth,
           ),
@@ -42,6 +45,7 @@ class const MonthHeader({
                     child: Text(
                       key: ValueKey<DateTime>(month),
                       DateFormat.MMMM().format(month),
+                      style: TextStyle(color: colors.onPrimaryContainer),
                       textScaler: const TextScaler.linear(3.5),
                     ),
                   ),
@@ -50,6 +54,7 @@ class const MonthHeader({
                     child: Text(
                       key: ValueKey<int>(month.year),
                       month.year.toString(),
+                      style: TextStyle(color: colors.onPrimaryContainer),
                       textScaler: const TextScaler.linear(1.5),
                     ),
                   ),
@@ -59,6 +64,7 @@ class const MonthHeader({
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
+            color: colors.onPrimaryContainer,
             tooltip: 'Next month',
             onPressed: onNextMonth,
           ),
