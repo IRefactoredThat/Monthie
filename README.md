@@ -2,6 +2,46 @@
 
 Cross-platform calendar app, built with Flutter.
 
+## Installation
+
+Download the file for your system from the
+[releases page](https://github.com/IRefactoredThat/Monthie/releases).
+
+### Android
+
+1. Open the `.apk` on your phone.
+2. If Android asks, allow your browser or file manager to install apps.
+3. Tap **Install**.
+
+### Linux
+
+Needs GTK 3 and a system at least as new as Ubuntu 22.04.
+
+1. Extract the `.tar.gz`.
+2. Start `monthie` in the extracted folder. Keep the files next to it, as the app needs them.
+
+### Windows
+
+1. Extract the `.zip`.
+2. Start `monthie.exe` in the `Monthie` folder. Keep the files next to it, as the app needs them.
+3. If Windows shows a warning, click **More info → Run anyway**. It appears because the app isn't
+   signed.
+
+### macOS
+
+The macOS version is experimental. It isn't notarized by Apple, so macOS blocks it the first time:
+
+1. Open the `.dmg` and drag Monthie into Applications.
+2. Open Monthie, and close the message that it was blocked.
+3. In **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+4. Confirm with your password.
+
+You may have to do this again after an update.
+
+### iPhone
+
+Not available yet.
+
 ## Development
 
 Install [Flutter](https://docs.flutter.dev/get-started/install), then:
@@ -42,6 +82,16 @@ Then build with:
 ```sh
 flutter build apk --release
 ```
+
+## Releasing
+
+1. Describe the changes in `.github/release-notes/0.2.0.md`.
+2. Set the same `version` in `pubspec.yaml`, such as `0.2.0+2`. Raise the number after the `+` with
+   each release, as Android uses it to recognize updates.
+3. Commit and push to `main`.
+
+GitHub then builds the app for all platforms. If none of them fails, it tags the commit and publishes
+the release. Other pushes only build the app.
 
 ## License
 
