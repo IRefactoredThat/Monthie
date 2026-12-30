@@ -67,6 +67,66 @@ void main() {
     expect(period.lastDay, DateTime(2026, 12, 24));
   });
 
+  test('all-day period keeps its number of days when moved', () {
+    // Daylight saving starts in the meantime in Berlin.
+    final period = AllDayPeriod(
+      firstDay: DateTime(2026, 3, 27),
+      lastDay: DateTime(2026, 3, 30),
+    );
+
+    expect(
+      period.moveTo(DateTime(2026, 12, 30)),
+      AllDayPeriod(
+        firstDay: DateTime(2026, 12, 30),
+        lastDay: DateTime(2027, 1, 2),
+      ),
+    );
+  });
+
+  group('timed period moved', () {
+    TimedPeriod inBerlin(DateTime startUtc) => TimedPeriod(
+      start: startUtc,
+      end: startUtc.add(const Duration(hours: 1)),
+      timeZoneId: 'Europe/Berlin',
+    );
+    // 18:00 in Berlin.
+    final winter = inBerlin(DateTime.utc(2026, 1, 15, 17));
+
+    test('into summer keeps its time in its own time zone', () {
+      expect(
+        winter.moveTo(DateTime(2026, 7, 15)),
+        inBerlin(DateTime.utc(2026, 7, 15, 16)),
+      );
+    });
+
+    test('to a day that skips its time starts after the gap', () {
+      final night = inBerlin(DateTime.utc(2026, 1, 15, 1, 30));
+
+      expect(
+        night.moveTo(DateTime(2026, 3, 29)),
+        inBerlin(DateTime.utc(2026, 3, 29, 1, 30)),
+      );
+    });
+
+    test('to its own day stays the same', () {
+      expect(winter.plannedDay, DateTime(2026, 1, 15));
+      expect(winter.moveTo(DateTime(2026, 1, 15)), same(winter));
+    });
+
+    test('in an unknown time zone is moved in UTC', () {
+      final period = TimedPeriod(
+        start: DateTime.utc(2026, 1, 15, 17),
+        end: DateTime.utc(2026, 1, 15, 18),
+        timeZoneId: 'Nowhere',
+      );
+
+      expect(
+        period.moveTo(DateTime(2026, 7, 15)).startUtc,
+        DateTime.utc(2026, 7, 15, 17),
+      );
+    });
+  });
+
   test('periods stay the same when stored and read', () {
     for (final period in [
       timed(DateTime(2026, 7, 1, 9), DateTime(2026, 7, 1, 10)),

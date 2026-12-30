@@ -1,4 +1,6 @@
 import 'package:monthie/calendar/day_only.dart';
+import 'package:monthie/events/time_zones.dart';
+import 'package:timezone/timezone.dart';
 
 /// When an event takes place: on whole days ([AllDayPeriod]) or between two
 /// times ([TimedPeriod]).
@@ -39,6 +41,14 @@ sealed class const EventPeriod() {
 
   /// Whether the event covers whole days.
   bool get isAllDay;
+
+  /// The day of the start in the time zone the event was planned in.
+  ///
+  /// It can differ from [firstDay], which is in the time zone of the device.
+  DateTime get plannedDay;
+
+  /// Moves the period to another [plannedDay].
+  EventPeriod moveTo(DateTime plannedDay);
 }
 
 /// Whole days, which are the same dates in every time zone.
@@ -73,6 +83,15 @@ final class AllDayPeriod({
 
   @override
   bool get isAllDay => true;
+
+  @override
+  DateTime get plannedDay => firstDay;
+
+  @override
+  AllDayPeriod moveTo(DateTime plannedDay) => AllDayPeriod(
+    firstDay: plannedDay,
+    lastDay: plannedDay.addDays(firstDay.daysUntil(lastDay)),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -117,6 +136,37 @@ final class TimedPeriod({
 
   @override
   bool get isAllDay => false;
+
+  TZDateTime get _plannedStart =>
+      TZDateTime.from(startUtc, findTimeZone(timeZoneId));
+
+  @override
+  DateTime get plannedDay => _plannedStart.dayOnly;
+
+  /// Keeps the duration and the clock time in the time zone of the event.
+  ///
+  /// A start that daylight saving skips on that day is moved past the gap.
+  @override
+  TimedPeriod moveTo(DateTime plannedDay) {
+    final planned = _plannedStart;
+    // Moving to same day, so keep the same start.
+    if (planned.dayOnly == plannedDay.dayOnly) return this;
+
+    final newStart = TZDateTime(
+      planned.location,
+      plannedDay.year,
+      plannedDay.month,
+      plannedDay.day,
+      planned.hour,
+      planned.minute,
+      planned.second,
+    ).native;
+    return TimedPeriod(
+      start: newStart,
+      end: newStart.add(endUtc.difference(startUtc)),
+      timeZoneId: timeZoneId,
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
