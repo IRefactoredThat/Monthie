@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
+import 'package:monthie/events/repetition_rule.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The local database of events and event types.
@@ -41,11 +43,18 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     CREATE INDEX events_start_utc ON events (start_utc);
     CREATE INDEX events_type_id ON events (type_id);
     ''',
+    '''
+    ALTER TABLE events ADD COLUMN repetition TEXT NOT NULL DEFAULT '';
+    ALTER TABLE events ADD COLUMN excluded_days TEXT NOT NULL DEFAULT '';
+    ALTER TABLE events ADD COLUMN series_uid TEXT NOT NULL DEFAULT '';
+    CREATE INDEX events_series_uid ON events (series_uid);
+    ''',
   ];
 
   static const _eventColumns =
       'uid, title, location, description, type_id, '
-      'start_utc, end_utc, is_all_day, time_zone_id';
+      'start_utc, end_utc, is_all_day, time_zone_id, '
+      'repetition, excluded_days, series_uid';
 
   static const _eventTypeColumns = 'id, title, color';
 
@@ -53,7 +62,8 @@ final class EventStorage({required String path}) extends ChangeNotifier {
 
   /// The events that may be shown on the days from [firstDay] to [lastDay].
   ///
-  /// It can include events just outside of the range.
+  /// It can include events just outside of the range. Repeating events are always
+  /// included, see [CalendarEvent.getOccurrences].
   List<CalendarEvent> getEvents({
     required DateTime firstDay,
     required DateTime lastDay,
@@ -65,7 +75,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     return _db
         .select(
           'SELECT $_eventColumns FROM events '
-          'WHERE start_utc < ? AND end_utc >= ?',
+          "WHERE start_utc < ? AND (end_utc >= ? OR repetition <> '')",
           [_toSeconds(end), _toSeconds(start)],
         )
         .map(_readEvent)
@@ -82,14 +92,40 @@ final class EventStorage({required String path}) extends ChangeNotifier {
   ///
   /// Returns the key of the event.
   String saveEvent(CalendarEvent event) {
+    final uid = _saveEvent(event);
+    notifyListeners();
+    return uid;
+  }
+
+  /// Saves several events at once. See [saveEvent].
+  void saveEvents(Iterable<CalendarEvent> events) {
+    _transaction(() => events.forEach(_saveEvent));
+    notifyListeners();
+  }
+
+  /// Saves a repeating event that now ends before [end], and deletes its changed
+  /// occurrences from then on.
+  void saveEndedSeries(CalendarEvent series, {required DateTime end}) {
+    _transaction(() {
+      _saveEvent(series);
+      _db.execute(
+        'DELETE FROM events WHERE series_uid = ? AND start_utc >= ?',
+        [series.uid, _toSeconds(end)],
+      );
+    });
+    notifyListeners();
+  }
+
+  String _saveEvent(CalendarEvent event) {
     final period = event.period;
     final rows = _db.select(
       '''
       INSERT INTO events (
         uid, title, location, description, type_id,
-        start_utc, end_utc, is_all_day, time_zone_id
+        start_utc, end_utc, is_all_day, time_zone_id,
+        repetition, excluded_days, series_uid
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (uid) DO UPDATE SET
         title = excluded.title,
         location = excluded.location,
@@ -98,7 +134,10 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         start_utc = excluded.start_utc,
         end_utc = excluded.end_utc,
         is_all_day = excluded.is_all_day,
-        time_zone_id = excluded.time_zone_id
+        time_zone_id = excluded.time_zone_id,
+        repetition = excluded.repetition,
+        excluded_days = excluded.excluded_days,
+        series_uid = excluded.series_uid
       RETURNING uid
       ''',
       [
@@ -114,16 +153,22 @@ final class EventStorage({required String path}) extends ChangeNotifier {
           AllDayPeriod() => 'UTC',
           TimedPeriod(:final timeZoneId) => timeZoneId,
         },
+        event.repetition?.toString() ?? '',
+        event.excludedDays.map(formatDay).join(','),
+        event.seriesUid ?? '',
       ],
     );
 
-    notifyListeners();
     return rows.single['uid'] as String;
   }
 
-  /// Deletes the event with the given [uid].
+  /// Deletes the event with the given [uid], and the changed occurrences of a
+  /// repeating one.
   void deleteEvent(String uid) {
-    _db.execute('DELETE FROM events WHERE uid = ?', [uid]);
+    _db.execute('DELETE FROM events WHERE uid = ? OR series_uid = ?', [
+      uid,
+      uid,
+    ]);
     notifyListeners();
   }
 
@@ -229,6 +274,15 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       isAllDay: row['is_all_day'] == 1,
       timeZoneId: row['time_zone_id'] as String,
     ),
+    repetition: RepetitionRule.tryParse(row['repetition'] as String),
+    excludedDays: [
+      for (final day in (row['excluded_days'] as String).split(','))
+        if (day.isNotEmpty) parseDay(day),
+    ],
+    seriesUid: switch (row['series_uid'] as String) {
+      '' => null,
+      final uid => uid,
+    },
   );
 
   static EventType _readEventType(Row row) => EventType(

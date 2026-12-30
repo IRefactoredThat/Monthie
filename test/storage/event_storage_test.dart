@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
+import 'package:monthie/events/repetition_rule.dart';
 import 'package:monthie/storage/event_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -33,7 +34,21 @@ void main() {
     expect(actual?.description, expected.description);
     expect(actual?.typeId, expected.typeId);
     expect(actual?.period, expected.period);
+    expect(actual?.repetition, expected.repetition);
+    expect(actual?.excludedDays, expected.excludedDays);
+    expect(actual?.seriesUid, expected.seriesUid);
   }
+
+  CalendarEvent weekly() => allDay(1).copyWith(
+    repetition: RepetitionRule.from(.week, december(1)),
+    excludedDays: [december(8), december(15)],
+  );
+
+  CalendarEvent occurrenceOf(CalendarEvent series, int day) => CalendarEvent(
+    title: 'Changed',
+    period: allDay(day).period,
+    seriesUid: series.uid,
+  );
 
   test('saved events are read back unchanged', () {
     for (final event in [
@@ -48,6 +63,8 @@ void main() {
         ),
       ),
       allDay(24, 26),
+      weekly(),
+      occurrenceOf(weekly(), 9),
     ]) {
       final uid = storage.saveEvent(event);
 
@@ -101,6 +118,38 @@ void main() {
     storage.deleteEvent(uid);
 
     expect(storage.getEvent(uid), isNull);
+  });
+
+  test('repeating event is found long after its start', () {
+    storage.saveEvent(weekly());
+    final day = DateTime(2036, 12, 2);
+
+    expect(storage.getEvents(firstDay: day, lastDay: day), hasLength(1));
+  });
+
+  test('changed occurrences are deleted with their series', () {
+    final series = weekly();
+    final other = allDay(1);
+    storage.saveEvents([
+      series,
+      occurrenceOf(series, 8),
+      occurrenceOf(series, 15),
+      other,
+    ]);
+    List<String> uids() => [
+      for (final event in storage.getEvents(
+        firstDay: december(1),
+        lastDay: december(31),
+      ))
+        event.uid,
+    ];
+    expect(uids(), hasLength(4));
+
+    storage.saveEndedSeries(series, end: allDay(15).period.startUtc);
+    expect(uids(), hasLength(3));
+
+    storage.deleteEvent(series.uid);
+    expect(uids(), [other.uid]);
   });
 
   test('new database has the default type', () {
@@ -195,10 +244,50 @@ void main() {
     expect(changeCount, 4);
   });
 
-  test('events are kept when the database is opened again', () {
+  String createDatabasePath() {
     final folder = Directory.systemTemp.createTempSync('monthie');
     addTearDown(() => folder.deleteSync(recursive: true));
-    final path = '${folder.path}/events.db';
+    return '${folder.path}/events.db';
+  }
+
+  test('events of version 0.1.0 are kept', () {
+    final path = createDatabasePath();
+    sqlite3.open(path)
+      ..execute('''
+        CREATE TABLE event_types (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          color INTEGER NOT NULL
+        );
+        CREATE TABLE events (
+          uid TEXT PRIMARY KEY NOT NULL,
+          title TEXT NOT NULL,
+          location TEXT NOT NULL,
+          description TEXT NOT NULL,
+          type_id INTEGER NOT NULL REFERENCES event_types (id),
+          start_utc INTEGER NOT NULL,
+          end_utc INTEGER NOT NULL,
+          is_all_day INTEGER NOT NULL,
+          time_zone_id TEXT NOT NULL
+        );
+        INSERT INTO event_types VALUES (1, 'Personal', 0);
+        INSERT INTO events
+        VALUES ('old', 'Old', '', '', 1, 1798000000, 1798003600, 0, 'UTC');
+        PRAGMA user_version = 1;
+      ''')
+      ..close();
+
+    final storage = EventStorage(path: path);
+    addTearDown(storage.dispose);
+    final event = storage.getEvent('old');
+    expect(event?.title, 'Old');
+    expect(event?.repetition, isNull);
+    expect(event?.excludedDays, isEmpty);
+    expect(event?.seriesUid, isNull);
+  });
+
+  test('events are kept when the database is opened again', () {
+    final path = createDatabasePath();
     final event = allDay(22);
 
     final first = EventStorage(path: path);
