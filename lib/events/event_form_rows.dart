@@ -76,15 +76,19 @@ class const DateTimeRow({
   required final DateTime value,
   required final ValueChanged<DateTime> onChanged,
   final bool isAllDay = false,
+
+  /// The first day that can be picked, or `null` for any.
+  final DateTime? firstDate,
 }) extends StatelessWidget {
   static final _date = DateFormat('E, d MMM y');
   static final _time = DateFormat.Hm();
 
   Future<void> _pickDate(BuildContext context) async {
+    final firstDate = this.firstDate ?? MonthGrid.firstAllowedDay;
     final date = await showDatePicker(
       context: context,
-      initialDate: value,
-      firstDate: MonthGrid.firstAllowedDay,
+      initialDate: value.isBefore(firstDate) ? firstDate : value,
+      firstDate: firstDate,
       lastDate: MonthGrid.lastAllowedDay,
     );
     if (date == null || !context.mounted) return; // Cancelled.
