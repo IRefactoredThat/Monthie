@@ -36,11 +36,11 @@ class const DayCell({
         final isSelected = date == selected;
 
         final background = isSelected
-            ? colors.primaryContainer
-            : isToday
-            ? colors.surfaceContainerHighest
-            : colors.primaryContainer.withAlpha(0);
+            ? colors.primary
+            : colors.primary.withAlpha(0);
         final foreground = isSelected
+            ? colors.onPrimary
+            : isToday
             ? colors.primary
             : isInMonth
             ? colors.onSurface
@@ -50,7 +50,9 @@ class const DayCell({
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
           decoration: ShapeDecoration(
-            shape: const StadiumBorder(),
+            shape: StadiumBorder(
+              side: isToday ? BorderSide(color: colors.primary) : .none,
+            ),
             color: background,
           ),
           child: TextButton(
@@ -71,6 +73,8 @@ class const DayCell({
                     child: EventDots(
                       events: events[date],
                       typeColors: typeColors,
+                      // Selected day dots use onPrimary for better visibility
+                      color: isSelected ? colors.onPrimary : null,
                       opacity: isInMonth ? 1 : _otherMonthOpacity,
                     ),
                   ),

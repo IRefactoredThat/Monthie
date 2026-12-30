@@ -19,6 +19,9 @@ class const WeekdayLabels({super.key}) extends StatelessWidget {
                   DateTime(_monday.year, _monday.month, _monday.day + i),
                 ),
                 textAlign: .center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
         ],

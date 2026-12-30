@@ -9,6 +9,9 @@ class const EventDots({
 
   /// The color of each event type by its id.
   required final Map<int, int> typeColors,
+
+  /// The color of all dots, or `null` for the colors of the event types.
+  final Color? color,
   final double opacity = 1,
 }) extends StatelessWidget {
   static const maxCount = 3;
@@ -25,11 +28,13 @@ class const EventDots({
             height: 5,
             decoration: BoxDecoration(
               shape: .circle,
-              color: Color(typeColors[event.typeId] ?? EventType.defaultColor)
-                  .withValues(alpha: opacity),
+              color: _colorOf(event).withValues(alpha: opacity),
             ),
           ),
       ],
     );
   }
+
+  Color _colorOf(CalendarEvent event) =>
+      color ?? Color(typeColors[event.typeId] ?? EventType.defaultColor);
 }

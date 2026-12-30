@@ -279,12 +279,31 @@ void main() {
     await pumpHomePage(tester);
 
     expect(tester.widget<EventCard>(find.byType(EventCard)).color, color);
-    final dot = tester.widget<Container>(
-      find.descendant(
-        of: find.descendant(of: cell(today), matching: find.byType(EventDots)),
-        matching: find.byType(Container),
-      ),
+
+    Color? dotColor() {
+      final dot = tester.widget<Container>(
+        find.descendant(
+          of: find.descendant(
+            of: cell(today),
+            matching: find.byType(EventDots),
+          ),
+          matching: find.byType(Container),
+        ),
+      );
+      return (dot.decoration! as BoxDecoration).color;
+    }
+
+    // On the selected day, the dot has the color of the number instead.
+    final colors = Theme.of(tester.element(cell(today))).colorScheme;
+    expect(dotColor(), colors.onPrimary);
+
+    final otherDay = DateTime(
+      today.year,
+      today.month,
+      today.day == 15 ? 16 : 15,
     );
-    expect((dot.decoration! as BoxDecoration).color, color);
+    await tester.tap(cell(otherDay));
+    await tester.pumpAndSettle();
+    expect(dotColor(), color);
   });
 }
