@@ -1,0 +1,3 @@
+# The Windows headers are missing on other systems, so every problem here is a false one.
+Diagnostics:
+  Suppress: "*"
