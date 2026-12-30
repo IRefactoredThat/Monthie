@@ -94,9 +94,12 @@ flutter build apk --release
 
 ## Releasing
 
-1. Describe the changes in `.github/release-notes/0.2.0.md`.
-2. Set the same `version` in `pubspec.yaml`, such as `0.2.0+2`. Raise the number after the `+` with
-   each release, as Android uses it to recognize updates.
+For example, to release version `0.2.0`:
+
+1. Describe the changes in `.github/release-notes/0.2.0.md`. Each version has its own file, named
+   after it.
+2. Set `version` in `pubspec.yaml` to `0.2.0+2`. The number after the `+` goes up by one with each
+   release, as Android uses it to recognize updates.
 3. Commit and push to `main`.
 
 GitHub then builds the app for all platforms. If none of them fails, it tags the commit and publishes
