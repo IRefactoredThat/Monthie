@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/choose.dart';
 import 'package:monthie/events/confirm.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form_rows.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/event_type_sheet.dart';
+import 'package:monthie/events/repetition_section.dart';
+import 'package:monthie/events/series_editor.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 class const EventForm({
@@ -24,6 +28,16 @@ class _EventFormState() extends State<EventForm> {
     text: widget.eventDraft.description,
   );
 
+  /// Changes the saved event, or is `null` for a new event.
+  late final SeriesEditor? _editor = switch (widget.eventDraft.original) {
+    null => null,
+    final original => SeriesEditor(
+      // The edited one can be a later occurrence of the saved event.
+      series: widget.eventStorage.getEvent(original.uid) ?? original,
+      draft: widget.eventDraft,
+    ),
+  };
+
   @override
   void initState() {
     super.initState();
@@ -42,11 +56,10 @@ class _EventFormState() extends State<EventForm> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     switch (widget.eventDraft.toEvent()) {
       case ValidDraft(:final event):
-        widget.eventStorage.saveEvent(event);
-        Navigator.pop(context);
+        await _saveEvent(event);
       case InvalidDraft(:final error):
         final message = switch (error) {
           .missingTitle => 'Enter a title',
@@ -57,6 +70,40 @@ class _EventFormState() extends State<EventForm> {
           ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
+
+  Future<void> _saveEvent(CalendarEvent event) async {
+    if (_editor case final editor?) {
+      final scope = await _chooseScope(
+        title: 'Save changes for',
+        scopes: editor.changeScopes,
+      );
+      if (scope == null || !mounted) return;
+
+      widget.eventStorage.saveEvents(editor.createChange(event, scope));
+    } else {
+      widget.eventStorage.saveEvent(event.startOnMatchingDay());
+    }
+    Navigator.pop(context);
+  }
+
+  /// Returns the only scope without asking, or `null` if it was cancelled.
+  Future<SeriesScope?> _chooseScope({
+    required String title,
+    required List<SeriesScope> scopes,
+  }) async => scopes.length == 1
+      ? scopes.single
+      : await choose(
+          context,
+          title: title,
+          options: {
+            for (final scope in scopes)
+              scope: switch (scope) {
+                .occurrence => 'Only this event',
+                .following => 'This and following events',
+                .all => 'All events',
+              },
+          },
+        );
 
   Future<void> _pickType() async {
     final eventDraft = widget.eventDraft;
@@ -91,21 +138,39 @@ class _EventFormState() extends State<EventForm> {
     Navigator.pop(context);
   }
 
-  Future<void> _delete(String uid) async {
+  Future<void> _delete(SeriesEditor editor) async {
+    final scope = editor.series.repetition == null
+        ? await _confirmDeletion()
+        : await _chooseScope(title: 'Delete', scopes: editor.deletionScopes);
+    if (scope == null || !mounted) return;
+
+    final eventStorage = widget.eventStorage;
+    switch (scope) {
+      case .occurrence:
+        eventStorage.saveEvent(editor.createWithoutOccurrence());
+      case .following:
+        eventStorage.saveEndedSeries(
+          editor.createEnded(),
+          end: editor.occurrence.startUtc,
+        );
+      case .all:
+        eventStorage.deleteEvent(editor.series.uid);
+    }
+    Navigator.pop(context);
+  }
+
+  Future<SeriesScope?> _confirmDeletion() async {
     final isConfirmed = await confirm(
       context,
       title: 'Delete this event?',
       actionName: 'Delete',
     );
-    if (!isConfirmed || !mounted) return;
-
-    widget.eventStorage.deleteEvent(uid);
-    Navigator.pop(context);
+    return isConfirmed ? .all : null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final uid = widget.eventDraft.original?.uid;
+    final editor = _editor;
     final eventType = widget.eventStorage.getEventType(
       widget.eventDraft.typeId,
     );
@@ -121,20 +186,20 @@ class _EventFormState() extends State<EventForm> {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(uid == null ? 'New event' : 'Edit event'),
+          title: Text(editor == null ? 'New event' : 'Edit event'),
           actions: [
-            if (uid != null)
+            if (editor != null)
               IconButton(
                 icon: const Icon(Icons.delete),
                 tooltip: 'Delete',
-                onPressed: () => _delete(uid),
+                onPressed: () => _delete(editor),
               ),
             SizedBox(
               width: 56, // Same as the slot of the close button.
               child: Center(
                 child: IconButton(
                   icon: const Icon(Icons.check),
-                  tooltip: uid == null ? 'Create' : 'Save',
+                  tooltip: editor == null ? 'Create' : 'Save',
                   onPressed: _save,
                 ),
               ),
@@ -178,6 +243,12 @@ class _EventFormState() extends State<EventForm> {
                   },
                 ),
               ],
+            ),
+            RepetitionSection(
+              rule: widget.eventDraft.repetition,
+              start: widget.eventDraft.start,
+              onChanged: (rule) =>
+                  setState(() => widget.eventDraft.repetition = rule),
             ),
             FormSection(
               title: 'Details',

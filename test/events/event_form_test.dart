@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/event_type_sheet.dart';
+import 'package:monthie/events/repetition_rule.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 void main() {
@@ -22,7 +24,7 @@ void main() {
   Future<void> openForm(WidgetTester tester, {CalendarEvent? event}) async {
     // High enough to show every row without scrolling.
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(400, 1200);
+    tester.view.physicalSize = const Size(400, 1600);
     addTearDown(tester.view.reset);
 
     final eventDraft = event != null
@@ -275,6 +277,223 @@ void main() {
     await tapAndSettle(tester, find.text('Cancel'));
 
     expect(find.text('Wed, 15 Jul 2026'), findsExactly(2));
+  });
+
+  group('repetition', () {
+    Future<void> pick(WidgetTester tester, String row, String option) async {
+      await tapAndSettle(tester, find.text(row));
+      await tapAndSettle(tester, find.text(option).last);
+    }
+
+    Future<void> enterNumber(
+      WidgetTester tester,
+      String row,
+      String number,
+    ) async {
+      await tapAndSettle(tester, find.text(row));
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        number,
+      );
+      await tapAndSettle(tester, find.text('OK'));
+    }
+
+    Future<void> openNew(WidgetTester tester, String unit) async {
+      await openForm(tester);
+      await enterText(tester, 'Title', 'Training');
+      await pick(tester, 'How often', unit);
+    }
+
+    testWidgets('new event does not repeat', (tester) async {
+      await openForm(tester);
+      expect(find.text('Does not repeat'), findsOne);
+      expect(find.text('Repeat every'), findsNothing);
+
+      await enterText(tester, 'Title', 'Training');
+      await create(tester);
+      expect(savedEvents().single.repetition, isNull);
+    });
+
+    testWidgets('weekly event has the chosen days and interval', (
+      tester,
+    ) async {
+      await openNew(tester, 'Weekly');
+      expect(find.text('Every week on Wed'), findsOne);
+
+      await tapAndSettle(tester, find.text('Mon'));
+      // Zero is not accepted, so the dialog stays open.
+      await enterNumber(tester, 'Repeat every', '0');
+      await tester.enterText(find.byType(TextField).last, '2');
+      await tapAndSettle(tester, find.text('OK'));
+      expect(find.text('Every 2 weeks on Mon, Wed'), findsOne);
+
+      await create(tester);
+      expect(
+        savedEvents().single.repetition.toString(),
+        'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE',
+      );
+    });
+
+    testWidgets('the only weekday stays selected', (tester) async {
+      await openNew(tester, 'Weekly');
+      await tapAndSettle(tester, find.text('Wed'));
+
+      expect(find.text('Every week on Wed'), findsOne);
+    });
+
+    testWidgets('new event starts on the first day it repeats on', (
+      tester,
+    ) async {
+      await openNew(tester, 'Weekly');
+      await tapAndSettle(tester, find.text('Fri'));
+      await tapAndSettle(tester, find.text('Wed'));
+      await create(tester);
+
+      expect(savedEvents().single.period.firstDay, DateTime(2026, 7, 17));
+    });
+
+    testWidgets('monthly event can be on a weekday', (tester) async {
+      await openNew(tester, 'Monthly');
+      expect(find.text('Every month on day 15'), findsOne);
+
+      await pick(tester, 'On this day', 'The third Wednesday');
+      expect(find.text('Every month on the third Wednesday'), findsOne);
+
+      await create(tester);
+      expect(
+        savedEvents().single.repetition.toString(),
+        'FREQ=MONTHLY;BYDAY=3WE',
+      );
+    });
+
+    testWidgets('event can stop after a number of times or on a date', (
+      tester,
+    ) async {
+      await openNew(tester, 'Daily');
+      await pick(tester, 'Stop repeating', 'After a number of times');
+      expect(find.text('10 times'), findsOne);
+      await enterNumber(tester, 'How many times', '1');
+      expect(find.text('1 time'), findsOne);
+
+      await pick(tester, 'Stop repeating', 'On a date');
+      expect(find.text('How many times'), findsNothing);
+      await tapAndSettle(tester, find.text('Thu, 15 Oct 2026'));
+      await tapAndSettle(tester, find.text('20'));
+      await tapAndSettle(tester, find.text('OK'));
+      expect(find.text('Tue, 20 Oct 2026'), findsOne);
+
+      // The limit is kept when it repeats in another way.
+      await pick(tester, 'How often', 'Weekly');
+      await create(tester);
+      expect(
+        savedEvents().single.repetition.toString(),
+        'FREQ=WEEKLY;UNTIL=20261020;BYDAY=WE',
+      );
+    });
+
+    testWidgets('last day can be picked after the event moved past it', (
+      tester,
+    ) async {
+      final event = CalendarEvent(
+        title: 'Training',
+        period: AllDayPeriod(firstDay: day, lastDay: day),
+        repetition: RepetitionRule(unit: .day, lastDay: DateTime(2026, 7, 1)),
+      );
+      await openForm(tester, event: event);
+      await tapAndSettle(tester, find.text('Wed, 1 Jul 2026'));
+      await tapAndSettle(tester, find.text('OK'));
+
+      expect(find.text('Wed, 15 Jul 2026'), findsExactly(3));
+    });
+
+    testWidgets('repetition can be turned off', (tester) async {
+      await openNew(tester, 'Yearly');
+      expect(find.text('Every year'), findsOne);
+      await pick(tester, 'How often', 'Never');
+
+      expect(find.text('Does not repeat'), findsOne);
+    });
+
+    group('of a saved event', () {
+      late CalendarEvent series;
+
+      setUp(() {
+        final firstDay = DateTime(2026, 7, 1);
+        series = CalendarEvent(
+          title: 'Training',
+          period: AllDayPeriod(firstDay: firstDay, lastDay: firstDay),
+          repetition: RepetitionRule.from(.week, firstDay),
+        );
+        eventStorage.saveEvent(series);
+      });
+
+      /// Opens the third of the five occurrences in July.
+      Future<void> openOccurrence(WidgetTester tester) => openForm(
+        tester,
+        event: series.copyWith(period: series.period.moveTo(day)),
+      );
+
+      /// The days and titles of July, such as `1 Training`.
+      List<String> occurrences() => [
+        for (var day = 1; day <= 31; day++)
+          for (final event in EventsByDay(
+            events: savedEvents(),
+            firstDay: DateTime(2026, 7),
+            lastDay: DateTime(2026, 7, 31),
+          )[DateTime(2026, 7, day)])
+            '$day ${event.title}',
+      ];
+
+      for (final (scope, expected) in [
+        ('Only this event', '1 Training, 8 Training, 15 Run, 22 Training'),
+        ('This and following events', '1 Training, 8 Training, 15 Run, 22 Run'),
+        ('All events', '1 Run, 8 Run, 15 Run, 22 Run'),
+      ]) {
+        testWidgets('can be changed for: $scope', (tester) async {
+          await openOccurrence(tester);
+          await enterText(tester, 'Title', 'Run');
+          await tapAndSettle(tester, find.byTooltip('Save'));
+          expect(find.text('Save changes for'), findsOne);
+          await tapAndSettle(tester, find.text(scope));
+
+          expect(find.byType(EventForm), findsNothing);
+          expect(occurrences().take(4).join(', '), expected);
+          expect(occurrences(), hasLength(5));
+        });
+      }
+
+      for (final (scope, expected) in [
+        ('Only this event', [1, 8, 22, 29]),
+        ('This and following events', [1, 8]),
+        ('All events', <int>[]),
+      ]) {
+        testWidgets('can be deleted for: $scope', (tester) async {
+          await openOccurrence(tester);
+          await tapAndSettle(tester, find.byTooltip('Delete'));
+          await tapAndSettle(tester, find.text(scope));
+
+          expect(find.byType(EventForm), findsNothing);
+          expect(occurrences(), [for (final day in expected) '$day Training']);
+        });
+      }
+
+      testWidgets('is kept when no scope is chosen', (tester) async {
+        await openOccurrence(tester);
+        await enterText(tester, 'Title', 'Run');
+        for (final button in ['Save', 'Delete']) {
+          await tapAndSettle(tester, find.byTooltip(button));
+          await tester.tapAt(const Offset(200, 10));
+          await tester.pumpAndSettle();
+        }
+
+        expect(find.byType(EventForm), findsOne);
+        expect(occurrences().toSet(), hasLength(5));
+        expect(occurrences().first, '1 Training');
+      });
+    });
   });
 
   group('event type', () {
