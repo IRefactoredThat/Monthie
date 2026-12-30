@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_period.dart';
+import 'package:monthie/events/repetition_rule.dart';
 
 void main() {
   final start = DateTime(2026, 7, 1, 9);
@@ -120,6 +121,8 @@ void main() {
     'location': (draft) => draft.location = 'Berlin',
     'description': (draft) => draft.description = 'By train',
     'type': (draft) => draft.typeId = 42,
+    'repetition': (draft) =>
+        draft.repetition = RepetitionRule.from(.day, start),
   };
   for (final MapEntry(key: name, value: change) in changes.entries) {
     test('draft has changes once its $name differs', () {
@@ -140,6 +143,14 @@ void main() {
       expect(draft.hasChanges, isTrue);
     });
   }
+
+  test('repetition moves with the start', () {
+    draft
+      ..repetition = RepetitionRule.from(.week, start)
+      ..moveStart(DateTime(2026, 7, 3));
+
+    expect(draft.repetition.toString(), 'FREQ=WEEKLY;BYDAY=FR');
+  });
 
   test('draft with a blank title is not an event', () {
     draft.title = '  ';

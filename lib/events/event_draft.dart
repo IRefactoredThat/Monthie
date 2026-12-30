@@ -2,6 +2,7 @@ import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
+import 'package:monthie/events/repetition_rule.dart';
 
 enum DraftError() {
   missingTitle,
@@ -23,6 +24,7 @@ typedef _DraftValues = ({
   String location,
   String description,
   int typeId,
+  RepetitionRule? repetition,
 });
 
 final class EventDraft({
@@ -30,12 +32,15 @@ final class EventDraft({
   required this.end,
   required final String timeZoneId,
 
-  /// The [CalendarEvent.uid] of the edited event, or `null` for a new event.
-  final String? uid,
+  /// The edited event, or `null` for a new one.
+  ///
+  /// For a repeating event, this is the occurrence that is edited.
+  final CalendarEvent? original,
   this.title = '',
   this.location = '',
   this.description = '',
   this.typeId = EventType.defaultId,
+  this.repetition,
   bool isAllDay = false,
 }) {
   String title;
@@ -43,6 +48,12 @@ final class EventDraft({
   String location;
   String description;
   int typeId;
+
+  /// How the event repeats, or `null` if it takes place once.
+  ///
+  /// Its days are in the time zone of the device, like the [start].
+  RepetitionRule? repetition;
+
   bool _isAllDay = isAllDay;
   bool _endedAtMidnight = false;
   late final _DraftValues _initialValues;
@@ -59,17 +70,29 @@ final class EventDraft({
     location: location,
     description: description,
     typeId: typeId,
+    repetition: repetition,
   );
 
   /// Whether any value differs from when the draft was created.
   bool get hasChanges => _values != _initialValues;
 
+  /// Whether the event takes place at another time than before.
+  bool get hasNewTimes =>
+      (_isAllDay, start, end) !=
+      (_initialValues.isAllDay, _initialValues.start, _initialValues.end);
+
+  /// Whether the event repeats in another way than before.
+  bool get hasNewRepetition => repetition != _initialValues.repetition;
+
   bool get _endsBeforeStart =>
       _isAllDay ? end.dayOnly.isBefore(start.dayOnly) : end.isBefore(start);
 
   /// Moves the start, and the end by the same number of days and clock time.
+  ///
+  /// A repeating event then repeats on the new day.
   void moveStart(DateTime newStart) {
     final length = _asUtc(end).difference(_asUtc(start));
+    repetition = repetition?.moveDay(from: start.dayOnly, to: newStart.dayOnly);
     start = newStart;
     // An end before the start is a mistake, so there is no duration to add.
     if (!length.isNegative) {
@@ -104,16 +127,22 @@ final class EventDraft({
     if (title.trim().isEmpty) return const InvalidDraft(.missingTitle);
     if (_endsBeforeStart) return const InvalidDraft(.endsBeforeStart);
 
+    final period = _isAllDay
+        ? AllDayPeriod(firstDay: start, lastDay: end)
+        : TimedPeriod(start: start, end: end, timeZoneId: timeZoneId);
     return ValidDraft(
       CalendarEvent(
-        uid: uid,
+        uid: original?.uid,
+        seriesUid: original?.seriesUid,
         title: title.trim(),
         location: location.trim(),
         description: description.trim(),
         typeId: typeId,
-        period: _isAllDay
-            ? AllDayPeriod(firstDay: start, lastDay: end)
-            : TimedPeriod(start: start, end: end, timeZoneId: timeZoneId),
+        period: period,
+        repetition: repetition?.shiftDays(
+          from: start.dayOnly,
+          to: period.plannedDay,
+        ),
       ),
     );
   }
@@ -121,7 +150,7 @@ final class EventDraft({
   static EventDraft fromEvent(CalendarEvent event, String timeZoneId) {
     final period = event.period;
     return EventDraft(
-      uid: event.uid,
+      original: event,
       start: period.isAllDay ? period.firstDay.copyWith(hour: 9) : period.start,
       end: period.isAllDay ? period.lastDay.copyWith(hour: 10) : period.end,
       timeZoneId: timeZoneId,
@@ -129,6 +158,10 @@ final class EventDraft({
       location: event.location,
       description: event.description,
       typeId: event.typeId,
+      repetition: event.repetition?.shiftDays(
+        from: period.plannedDay,
+        to: period.firstDay,
+      ),
       isAllDay: period.isAllDay,
     );
   }

@@ -105,7 +105,7 @@ class _EventFormState() extends State<EventForm> {
 
   @override
   Widget build(BuildContext context) {
-    final uid = widget.eventDraft.uid;
+    final uid = widget.eventDraft.original?.uid;
     final eventType = widget.eventStorage.getEventType(
       widget.eventDraft.typeId,
     );
