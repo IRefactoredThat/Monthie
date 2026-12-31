@@ -4,6 +4,7 @@ import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/repetition_rule.dart';
 import 'package:uuid/v7.dart';
 
+/// An event or a task in the calendar.
 final class CalendarEvent({
   String? uid,
   required final String title,
@@ -25,6 +26,23 @@ final class CalendarEvent({
   /// The [uid] of the repeating event that this is a changed occurrence of, or
   /// `null`.
   final String? seriesUid,
+
+  /// Whether this is a task, which can be completed.
+  final bool isTask = false,
+
+  /// Whether a task has a due date, which is the end of its [period].
+  ///
+  /// Without one, the period has no duration or covers one day.
+  final bool hasDueDate = false,
+
+  /// Whether a task is completed.
+  ///
+  /// For a repeating one only its occurrences tell, see [completedDays].
+  final bool isCompleted = false,
+
+  /// The [EventPeriod.plannedDay]s of the completed occurrences of a repeating
+  /// task.
+  final List<DateTime> completedDays = const [],
 }) {
   final String uid = uid ?? const UuidV7().generate();
 
@@ -37,6 +55,8 @@ final class CalendarEvent({
     int? typeId,
     RepetitionRule? repetition,
     List<DateTime>? excludedDays,
+    bool? isCompleted,
+    List<DateTime>? completedDays,
   }) => CalendarEvent(
     uid: uid ?? this.uid,
     title: title ?? this.title,
@@ -47,6 +67,10 @@ final class CalendarEvent({
     repetition: repetition ?? this.repetition,
     excludedDays: excludedDays ?? this.excludedDays,
     seriesUid: seriesUid,
+    isTask: isTask,
+    hasDueDate: hasDueDate,
+    isCompleted: isCompleted ?? this.isCompleted,
+    completedDays: completedDays ?? this.completedDays,
   );
 
   /// The event at each time it may be shown on the days from [firstDay] to
@@ -71,8 +95,27 @@ final class CalendarEvent({
           lastDay: lastDay.addDays(1),
         )
         .where((day) => !excludedDays.contains(day))
-        .map((day) => copyWith(period: period.moveTo(day)));
+        .map(
+          (day) => copyWith(
+            period: period.moveTo(day),
+            isCompleted: completedDays.contains(day),
+          ),
+        );
   }
+
+  /// Completes a task or undoes it, only on the [plannedDay] if it repeats.
+  CalendarEvent withCompletion(
+    DateTime plannedDay, {
+    required bool isCompleted,
+  }) => repetition == null
+      ? copyWith(isCompleted: isCompleted)
+      : copyWith(
+          completedDays: [
+            for (final day in completedDays)
+              if (day != plannedDay) day,
+            if (isCompleted) plannedDay,
+          ],
+        );
 
   /// Moves a repeating event to the first day from its start on which it repeats.
   CalendarEvent startOnMatchingDay() => switch (repetition) {
