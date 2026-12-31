@@ -176,6 +176,86 @@ void main() {
     });
   });
 
+  group('task', () {
+    CalendarEvent saveTask({
+      RepetitionRule? repetition,
+      bool isCompleted = false,
+    }) {
+      final task = CalendarEvent(
+        title: 'Shopping',
+        period: AllDayPeriod(firstDay: day, lastDay: day),
+        repetition: repetition,
+        isTask: true,
+        isCompleted: isCompleted,
+      );
+      eventStorage.saveEvent(task);
+      return task;
+    }
+
+    testWidgets('only has a day at first', (tester) async {
+      await openForm(tester, event: saveTask());
+
+      expect(find.text('Edit task'), findsOne);
+      expect(find.text('Day'), findsOne);
+      expect(find.text('All day'), findsNothing);
+      expect(find.text('Due'), findsNothing);
+      expect(find.text('09:00'), findsNothing);
+    });
+
+    testWidgets('can get a time and a due date', (tester) async {
+      await openForm(tester, event: saveTask());
+      await tapAndSettle(tester, find.text('Set a time'));
+      expect(find.text('09:00'), findsOne);
+      await tapAndSettle(tester, find.text('Due date'));
+      expect(find.text('Start'), findsOne);
+      expect(find.text('Due'), findsOne);
+
+      await tapAndSettle(tester, find.text('Wed, 15 Jul 2026').last);
+      await tapAndSettle(tester, find.text('20'));
+      await tapAndSettle(tester, find.text('OK'));
+      await tapAndSettle(tester, find.byTooltip('Save'));
+
+      final task = savedEvents().single;
+      expect(task.isTask, isTrue);
+      expect(task.hasDueDate, isTrue);
+      expect(
+        task.period,
+        TimedPeriod(
+          start: DateTime(2026, 7, 15, 9),
+          end: DateTime(2026, 7, 20, 10),
+          timeZoneId: 'Asia/Kolkata',
+        ),
+      );
+    });
+
+    testWidgets('stays completed when edited', (tester) async {
+      await openForm(tester, event: saveTask(isCompleted: true));
+      await enterText(tester, 'Title', 'Groceries');
+      await enterText(tester, 'Location', 'Market');
+      await tapAndSettle(tester, find.byTooltip('Save'));
+
+      final task = savedEvents().single;
+      expect(task.title, 'Groceries');
+      expect(task.location, 'Market');
+      expect(task.isCompleted, isTrue);
+    });
+
+    testWidgets('is called a task when it is deleted', (tester) async {
+      await openForm(tester, event: saveTask());
+      await tapAndSettle(tester, find.byTooltip('Delete'));
+      expect(find.text('Delete this task?'), findsOne);
+      await tapAndSettle(tester, find.text('Cancel'));
+
+      await openForm(
+        tester,
+        event: saveTask(repetition: const RepetitionRule(unit: .day)),
+      );
+      await tapAndSettle(tester, find.byTooltip('Delete'));
+      expect(find.text('Only this task'), findsOne);
+      expect(find.text('All tasks'), findsOne);
+    });
+  });
+
   testWidgets('new event has no delete button', (tester) async {
     await openForm(tester);
 

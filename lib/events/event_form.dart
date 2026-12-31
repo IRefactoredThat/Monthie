@@ -10,6 +10,7 @@ import 'package:monthie/events/repetition_section.dart';
 import 'package:monthie/events/series_editor.dart';
 import 'package:monthie/storage/event_storage.dart';
 
+/// Creates or edits an event or a task.
 class const EventForm({
   super.key,
   required final EventStorage eventStorage,
@@ -38,6 +39,8 @@ class _EventFormState() extends State<EventForm> {
     ),
   };
 
+  late final String _noun = widget.eventDraft.isTask ? 'task' : 'event';
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +66,8 @@ class _EventFormState() extends State<EventForm> {
       case InvalidDraft(:final error):
         final message = switch (error) {
           .missingTitle => 'Enter a title',
+          .endsBeforeStart when widget.eventDraft.isTask =>
+            "The due date can't be before the start",
           .endsBeforeStart => "The end can't be before the start",
         };
         ScaffoldMessenger.of(context)
@@ -98,9 +103,9 @@ class _EventFormState() extends State<EventForm> {
           options: {
             for (final scope in scopes)
               scope: switch (scope) {
-                .occurrence => 'Only this event',
-                .following => 'This and following events',
-                .all => 'All events',
+                .occurrence => 'Only this $_noun',
+                .following => 'This and following ${_noun}s',
+                .all => 'All ${_noun}s',
               },
           },
         );
@@ -162,7 +167,7 @@ class _EventFormState() extends State<EventForm> {
   Future<SeriesScope?> _confirmDeletion() async {
     final isConfirmed = await confirm(
       context,
-      title: 'Delete this event?',
+      title: 'Delete this $_noun?',
       actionName: 'Delete',
     );
     return isConfirmed ? .all : null;
@@ -186,7 +191,7 @@ class _EventFormState() extends State<EventForm> {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(editor == null ? 'New event' : 'Edit event'),
+          title: Text(editor == null ? 'New $_noun' : 'Edit $_noun'),
           actions: [
             if (editor != null)
               IconButton(
@@ -217,31 +222,51 @@ class _EventFormState() extends State<EventForm> {
             FormSection(
               title: 'Time',
               rows: [
-                SwitchListTile(
-                  secondary: const Icon(Icons.schedule),
-                  title: const Text('All day'),
-                  subtitle: const Text('Has no time, only a day'),
-                  value: widget.eventDraft.isAllDay,
-                  onChanged: (isAllDay) =>
-                      setState(() => widget.eventDraft.setAllDay(isAllDay)),
-                ),
+                if (widget.eventDraft.isTask) ...[
+                  SwitchListTile(
+                    secondary: const Icon(Icons.schedule),
+                    title: const Text('Set a time'),
+                    subtitle: const Text('Do it at a certain time of the day'),
+                    value: !widget.eventDraft.isAllDay,
+                    onChanged: (isTimed) =>
+                        setState(() => widget.eventDraft.setAllDay(!isTimed)),
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.task_alt),
+                    title: const Text('Due date'),
+                    subtitle: const Text('Add a deadline'),
+                    value: widget.eventDraft.hasDueDate,
+                    onChanged: (hasDueDate) => setState(
+                      () => widget.eventDraft.hasDueDate = hasDueDate,
+                    ),
+                  ),
+                ] else
+                  SwitchListTile(
+                    secondary: const Icon(Icons.schedule),
+                    title: const Text('All day'),
+                    subtitle: const Text('Has no time, only a day'),
+                    value: widget.eventDraft.isAllDay,
+                    onChanged: (isAllDay) =>
+                        setState(() => widget.eventDraft.setAllDay(isAllDay)),
+                  ),
                 DateTimeRow(
                   icon: Icons.calendar_month,
-                  name: 'Start',
+                  name: widget.eventDraft.hasEnd ? 'Start' : 'Day',
                   value: widget.eventDraft.start,
                   isAllDay: widget.eventDraft.isAllDay,
                   onChanged: (start) =>
                       setState(() => widget.eventDraft.moveStart(start)),
                 ),
-                DateTimeRow(
-                  icon: Icons.calendar_month,
-                  name: 'End',
-                  value: widget.eventDraft.end,
-                  isAllDay: widget.eventDraft.isAllDay,
-                  onChanged: (end) {
-                    setState(() => widget.eventDraft.end = end);
-                  },
-                ),
+                if (widget.eventDraft.hasEnd)
+                  DateTimeRow(
+                    icon: Icons.calendar_month,
+                    name: widget.eventDraft.isTask ? 'Due' : 'End',
+                    value: widget.eventDraft.end,
+                    isAllDay: widget.eventDraft.isAllDay,
+                    onChanged: (end) {
+                      setState(() => widget.eventDraft.end = end);
+                    },
+                  ),
               ],
             ),
             RepetitionSection(
