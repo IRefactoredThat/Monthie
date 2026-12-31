@@ -188,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await openNew(tester, 'Event');
-    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Lunch');
+    await tester.enterText(find.widgetWithText(TextField, 'Title*'), 'Lunch');
     await tester.tap(find.byTooltip('Create'));
     await tester.pumpAndSettle();
 
@@ -213,7 +213,10 @@ void main() {
     await tester.pumpAndSettle();
     await openNew(tester, 'Task');
     expect(find.text('New task'), findsOne);
-    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Shopping');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Title*'),
+      'Shopping',
+    );
     await tester.tap(find.byTooltip('Create'));
     await tester.pumpAndSettle();
     expect(find.text('Any time'), findsOne);
@@ -275,7 +278,7 @@ void main() {
   testWidgets('each new event starts with an empty form', (tester) async {
     await pumpHomePage(tester);
     await openNew(tester, 'Event');
-    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Lunch');
+    await tester.enterText(find.widgetWithText(TextField, 'Title*'), 'Lunch');
     await tester.tap(find.byType(Switch));
     await tester.tap(find.byTooltip('Create'));
     await tester.pumpAndSettle();
@@ -298,7 +301,7 @@ void main() {
       setTimeZone(timeZoneId);
       await openNew(tester, 'Event');
       await tester.enterText(
-        find.widgetWithText(TextField, 'Title'),
+        find.widgetWithText(TextField, 'Title*'),
         timeZoneId,
       );
       await tester.tap(find.byTooltip('Create'));
@@ -340,7 +343,7 @@ void main() {
     final event = await editEvent(
       tester,
       change: () =>
-          tester.enterText(find.widgetWithText(TextField, 'Title'), 'Dinner'),
+          tester.enterText(find.widgetWithText(TextField, 'Title*'), 'Dinner'),
     );
 
     expect(event.title, 'Dinner');

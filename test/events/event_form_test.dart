@@ -46,8 +46,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> enterText(WidgetTester tester, String hint, String text) =>
-      tester.enterText(find.widgetWithText(TextField, hint), text);
+  Future<void> enterText(WidgetTester tester, String label, String text) =>
+      tester.enterText(find.widgetWithText(TextField, label), text);
 
   Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
     await tester.tap(finder);
@@ -64,7 +64,7 @@ void main() {
 
   testWidgets('entered event is saved and the form is closed', (tester) async {
     await openForm(tester);
-    await enterText(tester, 'Title', 'Lunch');
+    await enterText(tester, 'Title*', 'Lunch');
     await enterText(tester, 'Location', 'Cafe');
     await enterText(tester, 'Notes', 'Bring cake');
     await create(tester);
@@ -102,7 +102,7 @@ void main() {
     expect(find.text('Cafe'), findsOne);
     expect(find.text('Bring cake'), findsOne);
 
-    await enterText(tester, 'Title', 'Dinner');
+    await enterText(tester, 'Title*', 'Dinner');
     await tapAndSettle(tester, find.byTooltip('Save'));
 
     final event = savedEvents().single;
@@ -142,9 +142,9 @@ void main() {
 
     testWidgets('closes the form once changes are undone', (tester) async {
       await openForm(tester, event: saveLunch());
-      await enterText(tester, 'Title', 'Dinner');
+      await enterText(tester, 'Title*', 'Dinner');
       await tapAndSettle(tester, find.byType(Switch));
-      await enterText(tester, 'Title', 'Lunch');
+      await enterText(tester, 'Title*', 'Lunch');
       await tapAndSettle(tester, find.byType(Switch));
       await goBack(tester);
 
@@ -153,7 +153,7 @@ void main() {
 
     testWidgets('keeps changes unless they are discarded', (tester) async {
       await openForm(tester, event: saveLunch());
-      await enterText(tester, 'Title', 'Dinner');
+      await enterText(tester, 'Title*', 'Dinner');
 
       await goBack(tester);
       await tapAndSettle(tester, find.text('Cancel'));
@@ -230,7 +230,7 @@ void main() {
 
     testWidgets('stays completed when edited', (tester) async {
       await openForm(tester, event: saveTask(isCompleted: true));
-      await enterText(tester, 'Title', 'Groceries');
+      await enterText(tester, 'Title*', 'Groceries');
       await enterText(tester, 'Location', 'Market');
       await tapAndSettle(tester, find.byTooltip('Save'));
 
@@ -292,7 +292,7 @@ void main() {
 
   testWidgets('all-day event has no times', (tester) async {
     await openForm(tester);
-    await enterText(tester, 'Title', 'Holiday');
+    await enterText(tester, 'Title*', 'Holiday');
     expect(find.text('09:00'), findsOne);
     expect(find.text('10:00'), findsOne);
 
@@ -320,7 +320,7 @@ void main() {
 
   testWidgets('picked date keeps the time', (tester) async {
     await openForm(tester);
-    await enterText(tester, 'Title', 'Trip');
+    await enterText(tester, 'Title*', 'Trip');
     await tapAndSettle(tester, find.text('Wed, 15 Jul 2026').last);
     await tapAndSettle(tester, find.text('20'));
     await tapAndSettle(tester, find.text('OK'));
@@ -334,7 +334,7 @@ void main() {
 
   testWidgets('picked time keeps the date', (tester) async {
     await openForm(tester);
-    await enterText(tester, 'Title', 'Lunch');
+    await enterText(tester, 'Title*', 'Lunch');
     await tapAndSettle(tester, find.text('10:00'));
     await tapAndSettle(tester, find.byIcon(Icons.keyboard_outlined));
     final fields = find.descendant(
@@ -383,7 +383,7 @@ void main() {
 
     Future<void> openNew(WidgetTester tester, String unit) async {
       await openForm(tester);
-      await enterText(tester, 'Title', 'Training');
+      await enterText(tester, 'Title*', 'Training');
       await pick(tester, 'How often', unit);
     }
 
@@ -392,7 +392,7 @@ void main() {
       expect(find.text('Does not repeat'), findsOne);
       expect(find.text('Repeat every'), findsNothing);
 
-      await enterText(tester, 'Title', 'Training');
+      await enterText(tester, 'Title*', 'Training');
       await create(tester);
       expect(savedEvents().single.repetition, isNull);
     });
@@ -534,7 +534,7 @@ void main() {
       ]) {
         testWidgets('can be changed for: $scope', (tester) async {
           await openOccurrence(tester);
-          await enterText(tester, 'Title', 'Run');
+          await enterText(tester, 'Title*', 'Run');
           await tapAndSettle(tester, find.byTooltip('Save'));
           expect(find.text('Save changes for'), findsOne);
           await tapAndSettle(tester, find.text(scope));
@@ -562,7 +562,7 @@ void main() {
 
       testWidgets('is kept when no scope is chosen', (tester) async {
         await openOccurrence(tester);
-        await enterText(tester, 'Title', 'Run');
+        await enterText(tester, 'Title*', 'Run');
         for (final button in ['Save', 'Delete']) {
           await tapAndSettle(tester, find.byTooltip(button));
           await tester.tapAt(const Offset(200, 10));
@@ -608,7 +608,7 @@ void main() {
     testWidgets('picked type is shown and saved', (tester) async {
       final workId = addWork();
       await openForm(tester);
-      await enterText(tester, 'Title', 'Meeting');
+      await enterText(tester, 'Title*', 'Meeting');
       await openSheet(tester);
       await tapAndSettle(tester, find.text('Work'));
       expectShown(tester, 'Work', blue);
@@ -619,7 +619,7 @@ void main() {
 
     testWidgets('new type is added and picked', (tester) async {
       await openForm(tester);
-      await enterText(tester, 'Title', 'Meeting');
+      await enterText(tester, 'Title*', 'Meeting');
       await openSheet(tester);
       await tapAndSettle(tester, find.text('New type'));
 

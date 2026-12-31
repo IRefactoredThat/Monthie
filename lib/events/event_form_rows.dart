@@ -44,25 +44,46 @@ class const FormSection({
 }
 
 /// A text field without a border, for a [FormSection].
+///
+/// Its [label] moves above the text while the field is focused or filled.
 class const TextRow({
   super.key,
   required final IconData icon,
-  required final String hint,
+  required final String label,
   final TextEditingController? controller,
   final bool isMultiline = false,
 }) extends StatelessWidget {
+  /// Makes the row as high as a [ListTile] with a subtitle.
+  static const _verticalPadding = 14.0;
+
+  /// Added to the 4 pixels that Flutter leaves between the label and the text.
+  static const _extraLabelGap = 4.0;
+
+  /// How much smaller Flutter makes the label once it's above the text.
+  static const _labelScale = 0.75;
+
   @override
   Widget build(BuildContext context) {
+    final labelSize = Theme.of(context).textTheme.bodyLarge!.fontSize!;
+
     return TextField(
       controller: controller,
       minLines: 1,
       maxLines: isMultiline ? null : 1,
       textCapitalization: .sentences,
       decoration: InputDecoration(
-        hintText: hint,
+        label: Text(label, style: TextStyle(fontSize: labelSize)),
+        // Only sets the space above the text, which depends on this size.
+        labelStyle: TextStyle(
+          fontSize: labelSize + _extraLabelGap / _labelScale,
+        ),
         prefixIcon: Icon(icon),
         border: .none,
-        contentPadding: const .symmetric(vertical: 16),
+        contentPadding: const .only(
+          top: _verticalPadding,
+          right: 12,
+          bottom: _verticalPadding,
+        ),
       ),
     );
   }

@@ -216,7 +216,7 @@ class _EventFormState() extends State<EventForm> {
           children: [
             FormSection(
               rows: [
-                TextRow(icon: Icons.title, hint: 'Title', controller: _title),
+                TextRow(icon: Icons.title, label: 'Title*', controller: _title),
               ],
             ),
             FormSection(
@@ -292,12 +292,12 @@ class _EventFormState() extends State<EventForm> {
                 ),
                 TextRow(
                   icon: Icons.location_on,
-                  hint: 'Location',
+                  label: 'Location',
                   controller: _location,
                 ),
                 TextRow(
                   icon: Icons.description,
-                  hint: 'Notes',
+                  label: 'Notes',
                   isMultiline: true,
                   controller: _description,
                 ),
