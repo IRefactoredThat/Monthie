@@ -19,7 +19,7 @@ final class const InvalidDraft(final DraftError error) extends DraftResult;
 typedef _DraftValues = ({
   String title,
   DateTime start,
-  DateTime end,
+  DateTime? end,
   bool isAllDay,
   String location,
   String description,
@@ -42,6 +42,10 @@ final class EventDraft({
   this.typeId = EventType.defaultId,
   this.repetition,
   bool isAllDay = false,
+
+  /// Whether this is a task.
+  final bool isTask = false,
+  this.hasDueDate = false,
 }) {
   String title;
   DateTime start, end;
@@ -54,18 +58,22 @@ final class EventDraft({
   /// Its days are in the time zone of the device, like the [start].
   RepetitionRule? repetition;
 
-  bool _isAllDay = isAllDay;
+  /// Whether a task is due at its [end], which is ignored otherwise.
+  bool hasDueDate;
+
+  bool _isAllDay = false;
   bool _endedAtMidnight = false;
   late final _DraftValues _initialValues;
 
   this {
+    setAllDay(isAllDay);
     _initialValues = _values;
   }
 
   _DraftValues get _values => (
     title: title,
     start: start,
-    end: end,
+    end: hasEnd ? end : null,
     isAllDay: _isAllDay,
     location: location,
     description: description,
@@ -76,9 +84,12 @@ final class EventDraft({
   /// Whether any value differs from when the draft was created.
   bool get hasChanges => _values != _initialValues;
 
+  /// Whether the [end] is used, which a task only does as its due date.
+  bool get hasEnd => !isTask || hasDueDate;
+
   /// Whether the event takes place at another time than before.
   bool get hasNewTimes =>
-      (_isAllDay, start, end) !=
+      (_isAllDay, start, hasEnd ? end : null) !=
       (_initialValues.isAllDay, _initialValues.start, _initialValues.end);
 
   /// Whether the event repeats in another way than before.
@@ -125,11 +136,12 @@ final class EventDraft({
 
   DraftResult toEvent() {
     if (title.trim().isEmpty) return const InvalidDraft(.missingTitle);
-    if (_endsBeforeStart) return const InvalidDraft(.endsBeforeStart);
+    if (hasEnd && _endsBeforeStart) return const InvalidDraft(.endsBeforeStart);
 
+    final usedEnd = hasEnd ? end : start;
     final period = _isAllDay
-        ? AllDayPeriod(firstDay: start, lastDay: end)
-        : TimedPeriod(start: start, end: end, timeZoneId: _timeZoneId);
+        ? AllDayPeriod(firstDay: start, lastDay: usedEnd)
+        : TimedPeriod(start: start, end: usedEnd, timeZoneId: _timeZoneId);
     return ValidDraft(
       CalendarEvent(
         uid: original?.uid,
@@ -143,6 +155,8 @@ final class EventDraft({
           from: start.dayOnly,
           to: period.plannedDay,
         ),
+        isTask: isTask,
+        hasDueDate: isTask && hasDueDate,
       ),
     );
   }
@@ -152,7 +166,14 @@ final class EventDraft({
     return EventDraft(
       original: event,
       start: period.isAllDay ? period.firstDay.copyWith(hour: 9) : period.start,
-      end: period.isAllDay ? period.lastDay.copyWith(hour: 10) : period.end,
+      end: switch (event) {
+        _ when period.isAllDay => period.lastDay.copyWith(hour: 10),
+        // Gives the task a useful due date, in case it gets one.
+        CalendarEvent(isTask: true, hasDueDate: false) => period.start.add(
+          const Duration(hours: 1),
+        ),
+        _ => period.end,
+      },
       timeZoneId: timeZoneId,
       title: event.title,
       location: event.location,
@@ -163,6 +184,8 @@ final class EventDraft({
         to: period.firstDay,
       ),
       isAllDay: period.isAllDay,
+      isTask: event.isTask,
+      hasDueDate: event.hasDueDate,
     );
   }
 }
