@@ -49,12 +49,19 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     ALTER TABLE events ADD COLUMN series_uid TEXT NOT NULL DEFAULT '';
     CREATE INDEX events_series_uid ON events (series_uid);
     ''',
+    '''
+    ALTER TABLE events ADD COLUMN is_task INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE events ADD COLUMN has_due_date INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE events ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE events ADD COLUMN completed_days TEXT NOT NULL DEFAULT '';
+    ''',
   ];
 
   static const _eventColumns =
       'uid, title, location, description, type_id, '
       'start_utc, end_utc, is_all_day, time_zone_id, '
-      'repetition, excluded_days, series_uid';
+      'repetition, excluded_days, series_uid, '
+      'is_task, has_due_date, is_completed, completed_days';
 
   static const _eventTypeColumns = 'id, title, color';
 
@@ -116,6 +123,18 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Completes a task or undoes it, only for one occurrence if it repeats.
+  ///
+  /// The [task] can be that occurrence. Does nothing if it isn't a saved task.
+  void setCompleted(CalendarEvent task, {required bool isCompleted}) {
+    final saved = getEvent(task.uid);
+    if (saved == null || !saved.isTask) return;
+
+    saveEvent(
+      saved.withCompletion(task.period.plannedDay, isCompleted: isCompleted),
+    );
+  }
+
   String _saveEvent(CalendarEvent event) {
     final period = event.period;
     final rows = _db.select(
@@ -123,9 +142,10 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       INSERT INTO events (
         uid, title, location, description, type_id,
         start_utc, end_utc, is_all_day, time_zone_id,
-        repetition, excluded_days, series_uid
+        repetition, excluded_days, series_uid,
+        is_task, has_due_date, is_completed, completed_days
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (uid) DO UPDATE SET
         title = excluded.title,
         location = excluded.location,
@@ -137,7 +157,11 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         time_zone_id = excluded.time_zone_id,
         repetition = excluded.repetition,
         excluded_days = excluded.excluded_days,
-        series_uid = excluded.series_uid
+        series_uid = excluded.series_uid,
+        is_task = excluded.is_task,
+        has_due_date = excluded.has_due_date,
+        is_completed = excluded.is_completed,
+        completed_days = excluded.completed_days
       RETURNING uid
       ''',
       [
@@ -148,14 +172,18 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         event.typeId,
         _toSeconds(period.startUtc),
         _toSeconds(period.endUtc),
-        period.isAllDay ? 1 : 0,
+        period.isAllDay,
         switch (period) {
           AllDayPeriod() => 'UTC',
           TimedPeriod(:final timeZoneId) => timeZoneId,
         },
         event.repetition?.toString() ?? '',
-        event.excludedDays.map(formatDay).join(','),
+        _formatDays(event.excludedDays),
         event.seriesUid ?? '',
+        event.isTask,
+        event.hasDueDate,
+        event.isCompleted,
+        _formatDays(event.completedDays),
       ],
     );
 
@@ -275,14 +303,15 @@ final class EventStorage({required String path}) extends ChangeNotifier {
       timeZoneId: row['time_zone_id'] as String,
     ),
     repetition: RepetitionRule.tryParse(row['repetition'] as String),
-    excludedDays: [
-      for (final day in (row['excluded_days'] as String).split(','))
-        if (day.isNotEmpty) parseDay(day),
-    ],
+    excludedDays: _parseDays(row['excluded_days'] as String),
     seriesUid: switch (row['series_uid'] as String) {
       '' => null,
       final uid => uid,
     },
+    isTask: row['is_task'] == 1,
+    hasDueDate: row['has_due_date'] == 1,
+    isCompleted: row['is_completed'] == 1,
+    completedDays: _parseDays(row['completed_days'] as String),
   );
 
   static EventType _readEventType(Row row) => EventType(
@@ -290,6 +319,14 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     title: row['title'] as String,
     color: row['color'] as int,
   );
+
+  static String _formatDays(List<DateTime> days) =>
+      days.map(formatDay).join(',');
+
+  static List<DateTime> _parseDays(String text) => [
+    for (final day in text.split(','))
+      if (day.isNotEmpty) parseDay(day),
+  ];
 
   static int _toSeconds(DateTime date) =>
       date.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;

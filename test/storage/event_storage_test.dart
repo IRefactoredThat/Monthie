@@ -37,6 +37,10 @@ void main() {
     expect(actual?.repetition, expected.repetition);
     expect(actual?.excludedDays, expected.excludedDays);
     expect(actual?.seriesUid, expected.seriesUid);
+    expect(actual?.isTask, expected.isTask);
+    expect(actual?.hasDueDate, expected.hasDueDate);
+    expect(actual?.isCompleted, expected.isCompleted);
+    expect(actual?.completedDays, expected.completedDays);
   }
 
   CalendarEvent weekly() => allDay(1).copyWith(
@@ -48,6 +52,14 @@ void main() {
     title: 'Changed',
     period: allDay(day).period,
     seriesUid: series.uid,
+  );
+
+  CalendarEvent task({RepetitionRule? repetition}) => CalendarEvent(
+    title: 'Task',
+    isTask: true,
+    hasDueDate: true,
+    period: allDay(1, 3).period,
+    repetition: repetition,
   );
 
   test('saved events are read back unchanged', () {
@@ -65,6 +77,9 @@ void main() {
       allDay(24, 26),
       weekly(),
       occurrenceOf(weekly(), 9),
+      task().copyWith(isCompleted: true),
+      task(repetition: const RepetitionRule(unit: .day))
+          .copyWith(completedDays: [december(1), december(4)]),
     ]) {
       final uid = storage.saveEvent(event);
 
@@ -118,6 +133,42 @@ void main() {
     storage.deleteEvent(uid);
 
     expect(storage.getEvent(uid), isNull);
+  });
+
+  test('task can be completed and undone', () {
+    final uid = storage.saveEvent(task());
+
+    storage.setCompleted(task().copyWith(uid: uid), isCompleted: true);
+    expect(storage.getEvent(uid)?.isCompleted, isTrue);
+
+    storage.setCompleted(task().copyWith(uid: uid), isCompleted: false);
+    expect(storage.getEvent(uid)?.isCompleted, isFalse);
+  });
+
+  test('only the given occurrence of a repeating task is completed', () {
+    final series = task(repetition: const RepetitionRule(unit: .day));
+    storage.saveEvent(series);
+    final occurrence = series.copyWith(
+      period: series.period.moveTo(december(4)),
+    );
+
+    storage.setCompleted(occurrence, isCompleted: true);
+
+    expectSame(
+      storage.getEvent(series.uid),
+      series.copyWith(completedDays: [december(4)]),
+    );
+  });
+
+  test('events and missing tasks are not completed', () {
+    final event = allDay(1);
+    storage.saveEvent(event);
+
+    storage.setCompleted(event, isCompleted: true);
+    storage.setCompleted(task(), isCompleted: true);
+
+    expect(storage.getEvent(event.uid)?.isCompleted, isFalse);
+    expect(eventsOn(1), hasLength(1));
   });
 
   test('repeating event is found long after its start', () {
@@ -284,6 +335,8 @@ void main() {
     expect(event?.repetition, isNull);
     expect(event?.excludedDays, isEmpty);
     expect(event?.seriesUid, isNull);
+    expect(event?.isTask, isFalse);
+    expect(event?.completedDays, isEmpty);
   });
 
   test('events are kept when the database is opened again', () {
