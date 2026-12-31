@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/events/calendar_event.dart';
+import 'package:monthie/events/choose.dart';
 import 'package:monthie/events/event_draft.dart';
 import 'package:monthie/events/event_form.dart';
 import 'package:monthie/events/event_period.dart';
@@ -45,7 +46,18 @@ class _MyHomePageState() extends State<MyHomePage> {
     _showEventForm(eventDraft);
   }
 
-  Future<void> _addNewEvent() async {
+  Future<void> _addNew() async {
+    final isTask = await choose(
+      context,
+      title: 'What do you want to add?',
+      options: const {false: 'Event', true: 'Task'},
+      descriptions: const {
+        false: 'Something that happens, like a meeting',
+        true: 'Something to do and check off, like shopping',
+      },
+    );
+    if (isTask == null) return;
+
     final timeZoneId = await getLocalTimeZoneId();
     final day = _selectedDate.value;
     final hour = (DateTime.now().hour + 1).clamp(0, 23);
@@ -53,10 +65,16 @@ class _MyHomePageState() extends State<MyHomePage> {
       start: DateTime(day.year, day.month, day.day, hour),
       end: DateTime(day.year, day.month, day.day, hour + 1),
       timeZoneId: timeZoneId,
+      isTask: isTask,
+      // A task is mostly for a single day
+      isAllDay: isTask,
     );
 
     _showEventForm(eventDraft);
   }
+
+  void _toggleCompletion(CalendarEvent task) =>
+      widget.eventStorage.setCompleted(task, isCompleted: !task.isCompleted);
 
   void _showEventForm(EventDraft eventDraft) {
     if (!mounted) {
@@ -100,9 +118,9 @@ class _MyHomePageState() extends State<MyHomePage> {
             tooltip: 'Show today',
           ),
           IconButton(
-            onPressed: _addNewEvent,
+            onPressed: _addNew,
             icon: const Icon(Icons.add),
-            tooltip: 'Add event',
+            tooltip: 'Add event or task',
           ),
         ],
       ),
@@ -124,6 +142,7 @@ class _MyHomePageState() extends State<MyHomePage> {
                 builder: (context, date, child) => DayEvents(
                   date: date,
                   onEventTap: _editEvent,
+                  onCompletionToggled: _toggleCompletion,
                   typeColors: widget.eventStorage.getTypeColors(),
                   events: EventsByDay(
                     events: widget.eventStorage.getEvents(

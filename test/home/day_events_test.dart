@@ -4,6 +4,7 @@ import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/day_events.dart';
+import 'package:monthie/home/event_card.dart';
 
 void main() {
   Future<void> pumpDay(
@@ -19,6 +20,7 @@ void main() {
           date: date,
           typeColors: const {},
           onEventTap: onEventTap ?? (_) {},
+          onCompletionToggled: (_) {},
           events: EventsByDay(
             events: [
               CalendarEvent(
@@ -84,6 +86,82 @@ void main() {
   ]) {
     testWidgets('time is shown as $text', (tester) async {
       await pumpDay(tester, DateTime(2026, 5, 5), period);
+
+      expect(find.text(text), findsOne);
+    });
+  }
+
+  for (final (period, hasDueDate, text) in [
+    (
+      AllDayPeriod(
+        firstDay: DateTime(2026, 5, 5),
+        lastDay: DateTime(2026, 5, 5),
+      ),
+      false,
+      'Any time',
+    ),
+    (
+      AllDayPeriod(
+        firstDay: DateTime(2026, 5, 5),
+        lastDay: DateTime(2026, 5, 5),
+      ),
+      true,
+      'Due this day',
+    ),
+    (
+      AllDayPeriod(
+        firstDay: DateTime(2026, 5, 5),
+        lastDay: DateTime(2026, 5, 8),
+      ),
+      true,
+      'Due 8 May',
+    ),
+    (
+      TimedPeriod(
+        start: DateTime(2026, 5, 5, 9),
+        end: DateTime(2026, 5, 5, 9),
+        timeZoneId: 'UTC',
+      ),
+      false,
+      '09:00',
+    ),
+    (
+      TimedPeriod(
+        start: DateTime(2026, 5, 5, 9),
+        end: DateTime(2026, 5, 5, 9),
+        timeZoneId: 'UTC',
+      ),
+      true,
+      'Due 09:00',
+    ),
+    (
+      TimedPeriod(
+        start: DateTime(2026, 5, 5, 9),
+        end: DateTime(2026, 5, 6),
+        timeZoneId: 'UTC',
+      ),
+      true,
+      '09:00 · due 6 May 00:00',
+    ),
+  ]) {
+    testWidgets('time of a task is shown as $text', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EventCard(
+              event: CalendarEvent(
+                title: 'Shopping',
+                period: period,
+                isTask: true,
+                hasDueDate: hasDueDate,
+              ),
+              color: Colors.blue,
+              onTap: () {},
+              onCompletionToggled: () {},
+            ),
+          ),
+        ),
+      );
 
       expect(find.text(text), findsOne);
     });

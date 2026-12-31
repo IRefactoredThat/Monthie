@@ -4,13 +4,14 @@ import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/home/event_card.dart';
 
-/// Events planned for the day.
+/// Events and tasks planned for the day.
 class const DayEvents({
   super.key,
   required this.date,
   required this.events,
   required this.typeColors,
   required this.onEventTap,
+  required this.onCompletionToggled,
 }) extends StatelessWidget {
   final DateTime date;
   final List<CalendarEvent> events;
@@ -18,6 +19,7 @@ class const DayEvents({
   /// The color of each event type by its id.
   final Map<int, int> typeColors;
   final ValueChanged<CalendarEvent> onEventTap;
+  final ValueChanged<CalendarEvent> onCompletionToggled;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +56,7 @@ class const DayEvents({
                           typeColors[event.typeId] ?? EventType.defaultColor,
                         ),
                         onTap: () => onEventTap(event),
+                        onCompletionToggled: () => onCompletionToggled(event),
                       );
                     },
                     separatorBuilder: (context, index) =>

@@ -104,6 +104,14 @@ void main() {
     expectToday(tester);
   });
 
+  /// Opens the form for a new `Event` or `Task`.
+  Future<void> openNew(WidgetTester tester, String kind) async {
+    await tester.tap(find.byTooltip('Add event or task'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kind));
+    await tester.pumpAndSettle();
+  }
+
   Finder cell(DateTime date) => find.byWidgetPredicate(
     (widget) => widget is DayCell && widget.date == date,
   );
@@ -179,8 +187,7 @@ void main() {
     await tester.tap(cell(dayOfMonth(15)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add event'));
-    await tester.pumpAndSettle();
+    await openNew(tester, 'Event');
     await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Lunch');
     await tester.tap(find.byTooltip('Create'));
     await tester.pumpAndSettle();
@@ -188,17 +195,92 @@ void main() {
     expect(find.widgetWithText(EventCard, 'Lunch'), findsOne);
   });
 
+  testWidgets('nothing is added when the choice is cancelled', (tester) async {
+    await pumpHomePage(tester);
+    await tester.tap(find.byTooltip('Add event or task'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EventForm), findsNothing);
+  });
+
+  testWidgets('new task is for the selected day and can be completed', (
+    tester,
+  ) async {
+    await pumpHomePage(tester);
+    await tester.tap(cell(dayOfMonth(15)));
+    await tester.pumpAndSettle();
+    await openNew(tester, 'Task');
+    expect(find.text('New task'), findsOne);
+    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Shopping');
+    await tester.tap(find.byTooltip('Create'));
+    await tester.pumpAndSettle();
+    expect(find.text('Any time'), findsOne);
+
+    CalendarEvent task() => eventStorage
+        .getEvents(firstDay: dayOfMonth(15), lastDay: dayOfMonth(15))
+        .single;
+    expect(task().isTask, isTrue);
+    expect(
+      task().period,
+      AllDayPeriod(firstDay: dayOfMonth(15), lastDay: dayOfMonth(15)),
+    );
+
+    await tester.tap(find.byTooltip('Mark as completed'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventForm), findsNothing);
+    expect(task().isCompleted, isTrue);
+    expect(
+      tester.widget<Text>(find.text('Shopping')).style?.decoration,
+      TextDecoration.lineThrough,
+    );
+
+    await tester.tap(find.byTooltip('Mark as not completed'));
+    await tester.pumpAndSettle();
+    expect(task().isCompleted, isFalse);
+  });
+
+  testWidgets('repeating task is only completed on the shown day', (
+    tester,
+  ) async {
+    eventStorage.saveEvent(
+      CalendarEvent(
+        title: 'Laundry',
+        period: AllDayPeriod(firstDay: dayOfMonth(1), lastDay: dayOfMonth(1)),
+        repetition: const RepetitionRule(unit: .day),
+        isTask: true,
+      ),
+    );
+    await pumpHomePage(tester);
+    await tester.tap(cell(dayOfMonth(15)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mark as completed'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mark as not completed'), findsOne);
+
+    await tester.tap(cell(dayOfMonth(16)));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mark as completed'), findsOne);
+  });
+
+  testWidgets('events can not be completed', (tester) async {
+    saveEvent(today.day);
+    await pumpHomePage(tester);
+
+    expect(find.byType(EventCard), findsOne);
+    expect(find.byTooltip('Mark as completed'), findsNothing);
+  });
+
   testWidgets('each new event starts with an empty form', (tester) async {
     await pumpHomePage(tester);
-    await tester.tap(find.byTooltip('Add event'));
-    await tester.pumpAndSettle();
+    await openNew(tester, 'Event');
     await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Lunch');
     await tester.tap(find.byType(Switch));
     await tester.tap(find.byTooltip('Create'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Add event'));
-    await tester.pumpAndSettle();
+    await openNew(tester, 'Event');
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
 
     // Without a title, this must not save the first event's title again.
@@ -214,8 +296,7 @@ void main() {
 
     for (final timeZoneId in ['Europe/Berlin', 'Asia/Tokyo']) {
       setTimeZone(timeZoneId);
-      await tester.tap(find.byTooltip('Add event'));
-      await tester.pumpAndSettle();
+      await openNew(tester, 'Event');
       await tester.enterText(
         find.widgetWithText(TextField, 'Title'),
         timeZoneId,
