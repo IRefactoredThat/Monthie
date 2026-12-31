@@ -7,6 +7,9 @@ class const FormSection({
   super.key,
   final String? title,
   required final List<Widget> rows,
+
+  /// What is wrong with the rows, shown below them, or `null` if they're fine.
+  final String? error,
 }) extends StatelessWidget {
   static const _outerRadius = Radius.circular(15);
   static const _innerRadius = Radius.circular(5);
@@ -38,6 +41,19 @@ class const FormSection({
               child: row,
             ),
           ),
+        if (error case final error?)
+          Padding(
+            padding: const .symmetric(horizontal: 16),
+            child: Semantics(
+              liveRegion: true, // Lets screen readers announce error.
+              child: Text(
+                error,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -51,7 +67,11 @@ class const TextRow({
   required final IconData icon,
   required final String label,
   final TextEditingController? controller,
+  final FocusNode? focusNode,
   final bool isMultiline = false,
+
+  /// Whether to mark the field as wrong. The [FormSection] tells the reason.
+  final bool hasError = false,
 }) extends StatelessWidget {
   /// Makes the row as high as a [ListTile] with a subtitle.
   static const _verticalPadding = 14.0;
@@ -68,6 +88,7 @@ class const TextRow({
 
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       minLines: 1,
       maxLines: isMultiline ? null : 1,
       textCapitalization: .sentences,
@@ -77,6 +98,8 @@ class const TextRow({
         labelStyle: TextStyle(
           fontSize: labelSize + _extraLabelGap / _labelScale,
         ),
+        // Only turns the label and the cursor red.
+        error: hasError ? const SizedBox.shrink() : null,
         prefixIcon: Icon(icon),
         border: .none,
         contentPadding: const .only(

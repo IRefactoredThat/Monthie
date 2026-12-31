@@ -269,6 +269,26 @@ void main() {
     expect(savedEvents(), isEmpty);
     expect(find.byType(EventForm), findsOne);
     expect(find.text('Enter a title'), findsOne);
+
+    await enterText(tester, 'Title*', 'Lunch');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a title'), findsNothing);
+  });
+
+  testWidgets('missing title is scrolled into view', (tester) async {
+    await openForm(tester);
+    tester.view.physicalSize = const Size(400, 400);
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final title = find.widgetWithText(TextField, 'Title*');
+    expect(title, findsNothing);
+
+    await create(tester);
+    expect(find.text('Enter a title').hitTestable(), findsOne);
+    expect(tester.widget<TextField>(title).focusNode!.hasFocus, isTrue);
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect(list.controller!.offset, 0);
   });
 
   testWidgets('event that ends before it starts is not saved', (tester) async {

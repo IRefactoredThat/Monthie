@@ -29,6 +29,10 @@ class _EventFormState() extends State<EventForm> {
     text: widget.eventDraft.description,
   );
 
+  final _titleFocus = FocusNode();
+  final _scrollController = ScrollController();
+  bool _isTitleMissing = false;
+
   /// Changes the saved event, or is `null` for a new event.
   late final SeriesEditor? _editor = switch (widget.eventDraft.original) {
     null => null,
@@ -44,7 +48,12 @@ class _EventFormState() extends State<EventForm> {
   @override
   void initState() {
     super.initState();
-    _title.addListener(() => widget.eventDraft.title = _title.text);
+    _title.addListener(() {
+      widget.eventDraft.title = _title.text;
+      if (_isTitleMissing && _title.text.trim().isNotEmpty) {
+        setState(() => _isTitleMissing = false);
+      }
+    });
     _location.addListener(() => widget.eventDraft.location = _location.text);
     _description.addListener(
       () => widget.eventDraft.description = _description.text,
@@ -56,6 +65,8 @@ class _EventFormState() extends State<EventForm> {
     _title.dispose();
     _location.dispose();
     _description.dispose();
+    _titleFocus.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -63,17 +74,28 @@ class _EventFormState() extends State<EventForm> {
     switch (widget.eventDraft.toEvent()) {
       case ValidDraft(:final event):
         await _saveEvent(event);
-      case InvalidDraft(:final error):
-        final message = switch (error) {
-          .missingTitle => 'Enter a title',
-          .endsBeforeStart when widget.eventDraft.isTask =>
-            "The due date can't be before the start",
-          .endsBeforeStart => "The end can't be before the start",
-        };
+      case InvalidDraft(error: .missingTitle):
+        await _showMissingTitle();
+      case InvalidDraft(error: .endsBeforeStart):
+        final end = widget.eventDraft.isTask ? 'due date' : 'end';
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+          ..showSnackBar(
+            SnackBar(content: Text("The $end can't be before the start")),
+          );
     }
+  }
+
+  Future<void> _showMissingTitle() async {
+    setState(() => _isTitleMissing = true);
+    await _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOutCubic,
+    );
+    if (!mounted) return;
+
+    _titleFocus.requestFocus();
   }
 
   Future<void> _saveEvent(CalendarEvent event) async {
@@ -212,11 +234,19 @@ class _EventFormState() extends State<EventForm> {
           ],
         ),
         body: ListView(
+          controller: _scrollController,
           padding: const .all(20),
           children: [
             FormSection(
+              error: _isTitleMissing ? 'Enter a title' : null,
               rows: [
-                TextRow(icon: Icons.title, label: 'Title*', controller: _title),
+                TextRow(
+                  icon: Icons.title,
+                  label: 'Title*',
+                  controller: _title,
+                  focusNode: _titleFocus,
+                  hasError: _isTitleMissing,
+                ),
               ],
             ),
             FormSection(
