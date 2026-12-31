@@ -45,6 +45,7 @@ class _MonthPagerState() extends State<MonthPager> {
             month: month,
             onPreviousMonth: _showPreviousMonth,
             onNextMonth: _showNextMonth,
+            onPickDay: _pickDay,
           ),
         ),
         const WeekdayLabels(),
@@ -84,6 +85,19 @@ class _MonthPagerState() extends State<MonthPager> {
     duration: _pageDuration,
     curve: _pageCurve,
   );
+
+  Future<void> _pickDay() async {
+    final day = await showDatePicker(
+      context: context,
+      initialDate: widget.selectedDate.value,
+      firstDate: MonthGrid.firstAllowedDay,
+      lastDate: MonthGrid.lastAllowedDay,
+    );
+    if (day == null || !mounted) return;
+
+    widget.selectedDate.value = day;
+    widget.pageController.jumpToPage(MonthGrid.monthToIndex(day));
+  }
 
   void _selectDay(DateTime date) {
     if (date.isBefore(MonthGrid.firstAllowedDay) ||

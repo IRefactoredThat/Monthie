@@ -143,6 +143,40 @@ void main() {
     expect(selectedDate.value, today);
   });
 
+  Finder inPicker(Finder finder) =>
+      find.descendant(of: find.byType(DatePickerDialog), matching: finder);
+
+  testWidgets('tapping the header picks a day of any month', (tester) async {
+    await pumpPager(tester);
+
+    await tester.tap(find.byTooltip('Pick a day'));
+    await tester.pumpAndSettle();
+    await tester.tap(inPicker(find.byIcon(Icons.arrow_drop_down)));
+    await tester.pumpAndSettle();
+    await tester.tap(inPicker(find.text('${today.year + 2}')));
+    await tester.pumpAndSettle();
+    await tester.tap(inPicker(find.text('15')));
+    await tester.tap(inPicker(find.text('OK')));
+    await tester.pumpAndSettle();
+
+    expect(selectedDate.value, DateTime(today.year + 2, today.month, 15));
+    expect(shownMonth(tester), DateTime(today.year + 2, today.month));
+  });
+
+  testWidgets('cancelling the picker keeps the month and day', (tester) async {
+    await pumpPager(tester);
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Pick a day'));
+    await tester.pumpAndSettle();
+    await tester.tap(inPicker(find.text('Cancel')));
+    await tester.pumpAndSettle();
+
+    expect(selectedDate.value, today);
+    expect(shownMonth(tester), DateTime(thisMonth.year, thisMonth.month + 1));
+  });
+
   testWidgets('only the grid moves while swiping', (tester) async {
     await pumpPager(tester);
     final headerPosition = tester.getTopLeft(find.byType(MonthHeader));
