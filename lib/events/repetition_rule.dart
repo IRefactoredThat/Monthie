@@ -3,7 +3,7 @@ import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/events/repetition_calculator.dart';
 
 /// The unit of time between the repetitions of an event.
-enum RepetitionUnit(final String ruleName) {
+enum RepetitionUnit(final String _ruleName) {
   day('DAILY'),
   week('WEEKLY'),
   month('MONTHLY'),
@@ -92,7 +92,7 @@ final class const RepetitionRule({
         switch (part.substring(0, separator)) {
           case 'FREQ':
             unit = RepetitionUnit.values.firstWhereOrNull(
-              (unit) => unit.ruleName == value,
+              (unit) => unit._ruleName == value,
             );
           case 'INTERVAL':
             interval = int.parse(value);
@@ -277,7 +277,7 @@ final class const RepetitionRule({
 
   @override
   String toString() => [
-    'FREQ=${unit.ruleName}',
+    'FREQ=${unit._ruleName}',
     if (interval != 1) 'INTERVAL=$interval',
     if (count case final count?) 'COUNT=$count',
     if (lastDay case final lastDay?) 'UNTIL=${formatDay(lastDay)}',

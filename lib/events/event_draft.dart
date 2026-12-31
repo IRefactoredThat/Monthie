@@ -30,7 +30,7 @@ typedef _DraftValues = ({
 final class EventDraft({
   required this.start,
   required this.end,
-  required final String timeZoneId,
+  required final String _timeZoneId,
 
   /// The edited event, or `null` for a new one.
   ///
@@ -129,7 +129,7 @@ final class EventDraft({
 
     final period = _isAllDay
         ? AllDayPeriod(firstDay: start, lastDay: end)
-        : TimedPeriod(start: start, end: end, timeZoneId: timeZoneId);
+        : TimedPeriod(start: start, end: end, timeZoneId: _timeZoneId);
     return ValidDraft(
       CalendarEvent(
         uid: original?.uid,

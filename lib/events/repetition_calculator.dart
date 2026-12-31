@@ -4,37 +4,37 @@ import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/calendar/month_grid.dart';
 import 'package:monthie/events/repetition_rule.dart';
 
-/// Finds the days on which an event starts that repeats by a [rule].
+/// Finds the days on which an event starts that repeats by a [RepetitionRule].
 final class const RepetitionCalculator({
-  required final RepetitionRule rule,
+  required final RepetitionRule _rule,
 
   /// The first day of the event.
-  required final DateTime start,
+  required final DateTime _start,
 }) {
   /// See [RepetitionRule.getFirstMatchingDay].
   DateTime getFirstMatchingDay() =>
       _getMatchingDays(
-        start,
+        _start,
         MonthGrid.lastAllowedDay,
-      ).where((day) => !day.isBefore(start)).firstOrNull ??
-      start;
+      ).where((day) => !day.isBefore(_start)).firstOrNull ??
+      _start;
 
   /// See [RepetitionRule.getDays].
   Iterable<DateTime> getDays({
     required DateTime firstDay,
     required DateTime lastDay,
   }) sync* {
-    if (!start.isBefore(firstDay) && !start.isAfter(lastDay)) yield start;
+    if (!_start.isBefore(firstDay) && !_start.isAfter(lastDay)) yield _start;
 
-    final maxCount = rule.count;
+    final maxCount = _rule.count;
     var count = 1;
 
     // Only a limited number of times has to be counted from the start.
     for (final day in _getMatchingDays(
-      maxCount == null ? firstDay : start,
-      _earliest(lastDay, rule.lastDay ?? lastDay),
+      maxCount == null ? firstDay : _start,
+      _earliest(lastDay, _rule.lastDay ?? lastDay),
     )) {
-      if (!day.isAfter(start)) continue;
+      if (!day.isAfter(_start)) continue;
 
       count++;
       if (maxCount != null && count > maxCount) return;
@@ -64,33 +64,33 @@ final class const RepetitionCalculator({
   }
 
   int _getFirstPeriodIndex(DateTime day) {
-    final unitCount = switch (rule.unit) {
-      .day => start.daysUntil(day),
-      .week => start.daysUntil(day) ~/ DateTime.daysPerWeek,
+    final unitCount = switch (_rule.unit) {
+      .day => _start.daysUntil(day),
+      .week => _start.daysUntil(day) ~/ DateTime.daysPerWeek,
       .month =>
-        (day.year - start.year) * DateTime.monthsPerYear +
+        (day.year - _start.year) * DateTime.monthsPerYear +
             day.month -
-            start.month,
-      .year => day.year - start.year,
+            _start.month,
+      .year => day.year - _start.year,
     };
 
     // One earlier, as the start can be in the middle of its own period.
-    return max(0, unitCount ~/ rule.interval - 1);
+    return max(0, unitCount ~/ _rule.interval - 1);
   }
 
   DateTime _getPeriodStart(int index) {
-    final unitCount = index * rule.interval;
-    return switch (rule.unit) {
-      .day => start.addDays(unitCount),
-      .week => start.addDays(
-        DateTime.monday - start.weekday + unitCount * DateTime.daysPerWeek,
+    final unitCount = index * _rule.interval;
+    return switch (_rule.unit) {
+      .day => _start.addDays(unitCount),
+      .week => _start.addDays(
+        DateTime.monday - _start.weekday + unitCount * DateTime.daysPerWeek,
       ),
-      .month => DateTime(start.year, start.month + unitCount),
-      .year => DateTime(start.year + unitCount),
+      .month => DateTime(_start.year, _start.month + unitCount),
+      .year => DateTime(_start.year + unitCount),
     };
   }
 
-  DateTime _getPeriodEnd(DateTime periodStart) => switch (rule.unit) {
+  DateTime _getPeriodEnd(DateTime periodStart) => switch (_rule.unit) {
     .day => periodStart.addDays(1),
     .week => periodStart.addDays(DateTime.daysPerWeek),
     .month => DateTime(periodStart.year, periodStart.month + 1),
@@ -107,11 +107,11 @@ final class const RepetitionCalculator({
             other.ordinal == RepetitionRule.weekdayOrdinal(day) ||
             other.ordinal == -(daysToMonthEnd ~/ DateTime.daysPerWeek + 1));
 
-    return (rule.months.isEmpty || rule.months.contains(day.month)) &&
-        (rule.monthDays.isEmpty ||
-            rule.monthDays.contains(day.day) ||
-            rule.monthDays.contains(-(daysToMonthEnd + 1))) &&
-        (rule.weekdays.isEmpty || rule.weekdays.any(matchesWeekday));
+    return (_rule.months.isEmpty || _rule.months.contains(day.month)) &&
+        (_rule.monthDays.isEmpty ||
+            _rule.monthDays.contains(day.day) ||
+            _rule.monthDays.contains(-(daysToMonthEnd + 1))) &&
+        (_rule.weekdays.isEmpty || _rule.weekdays.any(matchesWeekday));
   }
 
   static DateTime _earliest(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
