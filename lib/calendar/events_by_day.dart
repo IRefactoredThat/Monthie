@@ -5,7 +5,7 @@ import 'package:monthie/events/calendar_event.dart';
 /// Events arranged by the days they are shown on, from one day to another.
 ///
 /// An event is on each day it covers, and a repeating one on those of each of its
-/// occurrences. On each day, all-day events come first, then the others by start
+/// occurrences. A task is only on the day it starts. On each day, all-day events come first, then the others by start
 /// and title.
 final class EventsByDay({
   required Iterable<CalendarEvent> events,
@@ -19,7 +19,10 @@ final class EventsByDay({
     for (final event in occurrences.sorted(_compare)) {
       final period = event.period;
       final firstShownDay = _latest(period.firstDay, firstDay.dayOnly);
-      final lastShownDay = _earliest(period.lastDay, lastDay.dayOnly);
+      final lastShownDay = _earliest(
+        event.isTask ? period.firstDay : period.lastDay,
+        lastDay.dayOnly,
+      );
 
       for (
         var day = firstShownDay;
