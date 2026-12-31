@@ -56,14 +56,23 @@ final class SeriesEditor({
       };
 
   /// The repeating event without the edited occurrence.
-  CalendarEvent createWithoutOccurrence() =>
-      series.copyWith(excludedDays: [...series.excludedDays, _day]);
+  CalendarEvent createWithoutOccurrence() => series.copyWith(
+    excludedDays: [...series.excludedDays, _day],
+    completedDays: [
+      for (final day in series.completedDays)
+        if (day != _day) day,
+    ],
+  );
 
   /// The repeating event so that it ends before the edited occurrence.
   CalendarEvent createEnded() => series.copyWith(
     repetition: series.repetition?.withEnd(lastDay: _day.addDays(-1)),
     excludedDays: [
       for (final day in series.excludedDays)
+        if (day.isBefore(_day)) day,
+    ],
+    completedDays: [
+      for (final day in series.completedDays)
         if (day.isBefore(_day)) day,
     ],
   );
@@ -75,6 +84,9 @@ final class SeriesEditor({
     description: edited.description,
     typeId: edited.typeId,
     period: edited.period,
+    isTask: edited.isTask,
+    hasDueDate: edited.hasDueDate,
+    isCompleted: series.completedDays.contains(_day),
   );
 
   /// The repeating event from the edited occurrence on, as a new event.
@@ -103,11 +115,15 @@ final class SeriesEditor({
         for (final day in series.excludedDays)
           if (!day.isBefore(_day)) day,
       ],
+      completedDays: [
+        for (final day in series.completedDays)
+          if (!day.isBefore(_day)) day,
+      ],
     );
   }
 
   /// Makes the changes to a [target] whose first occurrence can be another one,
-  /// othern than the [edited] one.
+  /// other than the [edited] one.
   CalendarEvent _apply(CalendarEvent edited, CalendarEvent target) {
     if (!draft.hasNewTimes && !draft.hasNewRepetition) {
       return target.copyWith(
@@ -127,6 +143,12 @@ final class SeriesEditor({
     final movedDayCount = targetDay.daysUntil(period.plannedDay);
     final repetition = _withCountOf(target, edited.repetition);
 
+    // Completion is kept for the whole task or for each day, depending on
+    // whether it repeats.
+    final completedDays = target.repetition == null && target.isCompleted
+        ? [targetDay]
+        : target.completedDays;
+
     return CalendarEvent(
       uid: target.uid,
       title: edited.title,
@@ -141,6 +163,13 @@ final class SeriesEditor({
       ],
       // It is no longer one of the occurrences when it repeats itself.
       seriesUid: repetition == null ? target.seriesUid : null,
+      isTask: edited.isTask,
+      hasDueDate: edited.hasDueDate,
+      isCompleted: repetition == null && completedDays.contains(targetDay),
+      completedDays: [
+        if (repetition != null)
+          for (final day in completedDays) day.addDays(movedDayCount),
+      ],
     ).startOnMatchingDay();
   }
 
