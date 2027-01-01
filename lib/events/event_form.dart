@@ -8,6 +8,10 @@ import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/event_type_sheet.dart';
 import 'package:monthie/events/repetition_section.dart';
 import 'package:monthie/events/series_editor.dart';
+import 'package:monthie/reminders/reminder_planner.dart';
+import 'package:monthie/reminders/reminder_scheduler.dart';
+import 'package:monthie/reminders/reminder_section.dart';
+import 'package:monthie/reminders/reminder_texts.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 /// Creates or edits an event or a task.
@@ -15,6 +19,7 @@ class const EventForm({
   super.key,
   required final EventStorage eventStorage,
   required final EventDraft eventDraft,
+  required final ReminderScheduler reminderScheduler,
 }) extends StatefulWidget {
   @override
   State<EventForm> createState() => _EventFormState();
@@ -78,11 +83,10 @@ class _EventFormState() extends State<EventForm> {
         await _showMissingTitle();
       case InvalidDraft(error: .endsBeforeStart):
         final end = widget.eventDraft.isTask ? 'due date' : 'end';
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text("The $end can't be before the start")),
-          );
+        _showMessage(
+          ScaffoldMessenger.of(context),
+          "The $end can't be before the start",
+        );
     }
   }
 
@@ -99,6 +103,7 @@ class _EventFormState() extends State<EventForm> {
   }
 
   Future<void> _saveEvent(CalendarEvent event) async {
+    final List<CalendarEvent> changes;
     if (_editor case final editor?) {
       final scope = await _chooseScope(
         title: 'Save changes for',
@@ -106,12 +111,68 @@ class _EventFormState() extends State<EventForm> {
       );
       if (scope == null || !mounted) return;
 
-      widget.eventStorage.saveEvents(editor.createChange(event, scope));
+      changes = editor.createChange(event, scope);
     } else {
-      widget.eventStorage.saveEvent(event.startOnMatchingDay());
+      changes = [event.startOnMatchingDay()];
     }
+    widget.eventStorage.saveEvents(changes);
+
+    // The message is shown on the page below.
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
+    if (_editor == null || widget.eventDraft.hasNewReminders) {
+      // The last one is the event that was edited.
+      await _showComingReminder(messenger, changes.last);
+    }
   }
+
+  Future<void> _showComingReminder(
+    ScaffoldMessengerState messenger,
+    CalendarEvent event,
+  ) async {
+    if (event.reminders.isEmpty || event.isCompleted) return;
+
+    final isAllowed = await widget.reminderScheduler.requestPermission();
+    if (!messenger.mounted) return;
+
+    final now = DateTime.now();
+    final reminder = ReminderPlanner.getFirstReminder(event, now.toUtc());
+    _showMessage(messenger, switch (reminder) {
+      _ when !isAllowed => ReminderTexts.notAllowed,
+      null => ReminderTexts.passed,
+      final reminder => ReminderTexts.describeComing(
+        reminder.toLocal(),
+        now: now,
+        isNew: _editor == null,
+      ),
+    });
+  }
+
+  Future<void> _addReminder(int minutesBefore) async {
+    setState(
+      () => widget.eventDraft.reminders = {
+        ...widget.eventDraft.reminders,
+        minutesBefore,
+      }.toList(),
+    );
+
+    final messenger = ScaffoldMessenger.of(context);
+    final isAllowed = await widget.reminderScheduler.requestPermission();
+    if (isAllowed || !messenger.mounted) return;
+
+    _showMessage(messenger, ReminderTexts.notAllowed);
+  }
+
+  void _removeReminder(int minutesBefore) => setState(
+    () =>
+        widget.eventDraft.reminders = widget.eventDraft.reminders.toList()
+          ..remove(minutesBefore),
+  );
+
+  static void _showMessage(ScaffoldMessengerState messenger, String text) =>
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text)));
 
   /// Returns the only scope without asking, or `null` if it was cancelled.
   Future<SeriesScope?> _chooseScope({
@@ -304,6 +365,12 @@ class _EventFormState() extends State<EventForm> {
               start: widget.eventDraft.start,
               onChanged: (rule) =>
                   setState(() => widget.eventDraft.repetition = rule),
+            ),
+            ReminderSection(
+              reminders: widget.eventDraft.reminders,
+              isAllDay: widget.eventDraft.isAllDay,
+              onAdded: _addReminder,
+              onRemoved: _removeReminder,
             ),
             FormSection(
               title: 'Details',

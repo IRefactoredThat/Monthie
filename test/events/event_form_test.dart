@@ -8,23 +8,34 @@ import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/event_type_sheet.dart';
 import 'package:monthie/events/repetition_rule.dart';
+import 'package:monthie/reminders/reminder_scheduler.dart';
 import 'package:monthie/storage/event_storage.dart';
+
+import '../reminders/fake_notifications.dart';
 
 void main() {
   final day = DateTime(2026, 7, 15);
 
   late EventStorage eventStorage;
+  late FakeNotifications notifications;
 
-  setUp(() => eventStorage = EventStorage(path: ':memory:'));
+  setUp(() {
+    eventStorage = EventStorage(path: ':memory:');
+    notifications = FakeNotifications();
+  });
   tearDown(() => eventStorage.dispose());
 
   /// Opens the form for an event from 09:00 to 10:00 on [day].
   ///
   /// Opens it for [event] instead if there is one.
-  Future<void> openForm(WidgetTester tester, {CalendarEvent? event}) async {
+  Future<void> openForm(
+    WidgetTester tester, {
+    CalendarEvent? event,
+    List<int> reminders = const [],
+  }) async {
     // High enough to show every row without scrolling.
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.physicalSize = const Size(400, 1800);
     addTearDown(tester.view.reset);
 
     final eventDraft = event != null
@@ -33,14 +44,21 @@ void main() {
             timeZoneId: 'Asia/Kolkata',
             start: DateTime(day.year, day.month, day.day, 9),
             end: DateTime(day.year, day.month, day.day, 10),
+            reminders: reminders,
           );
-    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .push(
           MaterialPageRoute<void>(
-            builder: (context) =>
-                EventForm(eventStorage: eventStorage, eventDraft: eventDraft),
+            builder: (context) => EventForm(
+              eventStorage: eventStorage,
+              eventDraft: eventDraft,
+              reminderScheduler: ReminderScheduler(
+                eventStorage: eventStorage,
+                notifications: notifications,
+              ),
+            ),
           ),
         );
     await tester.pumpAndSettle();
@@ -720,5 +738,112 @@ void main() {
         lessThanOrEqualTo(340),
       );
     });
+  });
+
+  group('reminders', () {
+    Future<void> pick(WidgetTester tester, List<String> options) async {
+      await tapAndSettle(tester, find.text('Add reminder'));
+      for (final option in options) {
+        await tapAndSettle(tester, find.text(option));
+      }
+    }
+
+    testWidgets('can be added and removed', (tester) async {
+      await openForm(tester, reminders: [60]);
+      await enterText(tester, 'Title*', 'Lunch');
+      await pick(tester, ['10 minutes before']);
+      expect(notifications.permissionRequestCount, 1);
+
+      await tapAndSettle(tester, find.text('1 hour before'));
+      expect(find.text('1 hour before'), findsNothing);
+      await create(tester);
+
+      expect(savedEvents().single.reminders, [10]);
+    });
+
+    testWidgets('that are already set are not offered again', (tester) async {
+      await openForm(tester, reminders: [60]);
+      await tapAndSettle(tester, find.text('Add reminder'));
+
+      expect(find.text('1 hour before'), findsOne);
+      expect(find.text('2 hours before'), findsOne);
+    });
+
+    testWidgets('can be at another time', (tester) async {
+      await openForm(tester);
+      expect(find.text('No reminders'), findsOne);
+      await pick(tester, ['Other time', 'Hours before']);
+      await tester.enterText(find.byType(TextField).last, '3');
+      await tapAndSettle(tester, find.text('OK'));
+
+      expect(find.text('3 hours before'), findsOne);
+    });
+
+    testWidgets('of an all-day event are at a time of the day', (tester) async {
+      await openForm(tester, reminders: [60]);
+      await tapAndSettle(tester, find.text('All day'));
+      expect(find.text('Same day, 09:00'), findsOne);
+
+      await pick(tester, ['Other time', 'Days before']);
+      await tester.enterText(find.byType(TextField).last, '3');
+      await tapAndSettle(tester, find.text('OK'));
+      await tapAndSettle(tester, find.text('OK')); // Of the time picker.
+      expect(find.text('3 days before, 09:00'), findsOne);
+    });
+
+    /// An event tomorrow, so its reminders haven't passed.
+    CalendarEvent saveTomorrow({List<int> reminders = const []}) {
+      final now = DateTime.now();
+      final start = DateTime(now.year, now.month, now.day + 1, 12);
+      final event = CalendarEvent(
+        title: 'Lunch',
+        reminders: reminders,
+        period: TimedPeriod(start: start, end: start, timeZoneId: 'UTC'),
+      );
+      eventStorage.saveEvent(event);
+      return event;
+    }
+
+    testWidgets('are announced when they change', (tester) async {
+      await openForm(tester, event: saveTomorrow());
+      await pick(tester, ['1 hour before']);
+      await tapAndSettle(tester, find.byTooltip('Save'));
+
+      expect(find.text('Next reminder tomorrow at 11:00'), findsOne);
+    });
+
+    testWidgets('are not announced for other changes', (tester) async {
+      await openForm(tester, event: saveTomorrow(reminders: [60]));
+      await enterText(tester, 'Title*', 'Dinner');
+      await tapAndSettle(tester, find.byTooltip('Save'));
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(notifications.permissionRequestCount, 0);
+    });
+
+    testWidgets('that passed are announced for a new event', (tester) async {
+      await openForm(tester, reminders: [60]); // In July 2026.
+      await enterText(tester, 'Title*', 'Lunch');
+      await create(tester);
+
+      expect(find.text('No reminder, its time has already passed'), findsOne);
+    });
+
+    testWidgets('need notifications to be allowed', (tester) async {
+      notifications.isAllowed = false;
+      await openForm(tester);
+      await pick(tester, ['At the start']);
+
+      expect(find.textContaining('Allow notifications'), findsOne);
+      expect(find.text('At the start'), findsOne);
+    });
+
+    testWidgets('need systemd on Linux', (tester) async {
+      notifications.isAllowed = false;
+      await openForm(tester);
+      await pick(tester, ['At the start']);
+
+      expect(find.textContaining('systemd'), findsOne);
+    }, variant: TargetPlatformVariant.only(.linux));
   });
 }
