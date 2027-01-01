@@ -1,7 +1,9 @@
+import 'package:collection/collection.dart';
 import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/repetition_rule.dart';
+import 'package:monthie/reminders/reminder_times.dart';
 import 'package:uuid/v7.dart';
 
 /// An event or a task in the calendar.
@@ -43,6 +45,11 @@ final class CalendarEvent({
   /// The [EventPeriod.plannedDay]s of the completed occurrences of a repeating
   /// task.
   final List<DateTime> completedDays = const [],
+
+  /// When to remind of the event, in minutes before its start.
+  ///
+  /// See [ReminderTimes].
+  final List<int> reminders = const [],
 }) {
   final String uid = uid ?? const UuidV7().generate();
 
@@ -57,6 +64,7 @@ final class CalendarEvent({
     List<DateTime>? excludedDays,
     bool? isCompleted,
     List<DateTime>? completedDays,
+    List<int>? reminders,
   }) => CalendarEvent(
     uid: uid ?? this.uid,
     title: title ?? this.title,
@@ -71,6 +79,7 @@ final class CalendarEvent({
     hasDueDate: hasDueDate,
     isCompleted: isCompleted ?? this.isCompleted,
     completedDays: completedDays ?? this.completedDays,
+    reminders: reminders ?? this.reminders,
   );
 
   /// The event at each time it may be shown on the days from [firstDay] to
@@ -102,6 +111,12 @@ final class CalendarEvent({
           ),
         );
   }
+
+  /// The occurrence that starts at a time, or `null` if there is none.
+  CalendarEvent? findOccurrence(DateTime startUtc) => getOccurrences(
+    firstDay: startUtc,
+    lastDay: startUtc,
+  ).firstWhereOrNull((occurrence) => occurrence.period.startUtc == startUtc);
 
   /// Completes a task or undoes it, only on the [plannedDay] if it repeats.
   CalendarEvent withCompletion(
