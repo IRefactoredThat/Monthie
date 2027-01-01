@@ -33,6 +33,9 @@ Needs GTK 3 and a system at least as new as Ubuntu 22.04.
 1. Extract the `.tar.gz`.
 2. Start `monthie` in the extracted folder. Keep the files next to it, as the app needs them.
 
+Reminders also appear while the app is closed. They need systemd, which most distributions
+have. If you move the folder, start the app once from its new place.
+
 ### Windows
 
 1. Extract the `.zip`.
