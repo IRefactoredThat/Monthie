@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The moon of assets/icon/android_monochrome.svg, without its face and with larger stars, as it's
+     shown very small. Android only uses the shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="24dp"
+        android:height="24dp"
+        android:viewportWidth="838"
+        android:viewportHeight="838">
+    <group
+        android:translateX="-92"
+        android:translateY="-104">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M536.9,202A336,336 0,1 0,836 536.9A226,226 0,0 1,536.9 202z"/>
+        <group
+            android:rotation="-10"
+            android:scaleX="1.35"
+            android:scaleY="1.35"
+            android:translateX="700"
+            android:translateY="222">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M0,-44L14,-19L42,-14L22,7L26,36L0,23L-26,36L-22,7L-42,-14L-14,-19z"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineJoin="round"
+                android:strokeWidth="20"/>
+        </group>
+        <group
+            android:rotation="12"
+            android:scaleX="1.35"
+            android:scaleY="1.35"
+            android:translateX="818"
+            android:translateY="356">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M0,-44L14,-19L42,-14L22,7L26,36L0,23L-26,36L-22,7L-42,-14L-14,-19z"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineJoin="round"
+                android:strokeWidth="20"/>
+        </group>
+        <group
+            android:rotation="6"
+            android:scaleX="1.35"
+            android:scaleY="1.35"
+            android:translateX="650"
+            android:translateY="384">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M0,-44L14,-19L42,-14L22,7L26,36L0,23L-26,36L-22,7L-42,-14L-14,-19z"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineJoin="round"
+                android:strokeWidth="20"/>
+        </group>
+    </group>
+</vector>

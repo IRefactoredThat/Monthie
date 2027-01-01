@@ -16,10 +16,13 @@ val keyProperties = Properties().apply {
 
 android {
     namespace = "com.monthie.app"
-    compileSdk = flutter.compileSdkVersion
+    // Newer than Flutter's default, as flutter_local_notifications needs it.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Lets the notifications plugin use the time classes of Java on old versions of Android.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -59,6 +62,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {
