@@ -13,6 +13,9 @@ set(APPLICATION_ID "com.monthie.app")
 # versions of CMake.
 cmake_policy(SET CMP0063 NEW)
 
+# Write compile_commands.json, which tells clangd where the headers are.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Load bundled libraries from the lib/ directory relative to the binary.
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 
