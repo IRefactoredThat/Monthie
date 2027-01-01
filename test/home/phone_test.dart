@@ -5,7 +5,10 @@ import 'package:monthie/events/event_period.dart';
 import 'package:monthie/home/event_card.dart';
 import 'package:monthie/home/home_page.dart';
 import 'package:monthie/home/month_pager.dart';
+import 'package:monthie/reminders/reminder_scheduler.dart';
 import 'package:monthie/storage/event_storage.dart';
+
+import '../reminders/fake_notifications.dart';
 
 void main() {
   /// Shows the home page on a phone whose width is not a whole number.
@@ -30,7 +33,14 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: MyHomePage(title: 'Calendar', eventStorage: eventStorage),
+        home: MyHomePage(
+          title: 'Calendar',
+          eventStorage: eventStorage,
+          reminderScheduler: ReminderScheduler(
+            eventStorage: eventStorage,
+            notifications: FakeNotifications(),
+          ),
+        ),
       ),
     );
   }

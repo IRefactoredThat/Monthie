@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:monthie/calendar/events_by_day.dart';
 import 'package:monthie/calendar/month_grid.dart';
@@ -9,15 +11,19 @@ import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/local_time_zone.dart';
 import 'package:monthie/home/day_events.dart';
 import 'package:monthie/home/month_pager.dart';
+import 'package:monthie/reminders/reminder_scheduler.dart';
+import 'package:monthie/reminders/reminder_times.dart';
 import 'package:monthie/storage/event_storage.dart';
 
 class const MyHomePage({
   super.key,
   required this.title,
   required this.eventStorage,
+  required this.reminderScheduler,
 }) extends StatefulWidget {
   final String title;
   final EventStorage eventStorage;
+  final ReminderScheduler reminderScheduler;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
@@ -30,6 +36,21 @@ class _MyHomePageState() extends State<MyHomePage> {
   final _selectedDate = ValueNotifier<DateTime>(
     DateUtils.dateOnly(DateTime.now()),
   );
+
+  late final StreamSubscription<CalendarEvent> _openedEvents;
+
+  @override
+  void initState() {
+    super.initState();
+    _openedEvents = widget.reminderScheduler.openedEvents.listen(_openEvent);
+  }
+
+  void _openEvent(CalendarEvent event) {
+    // An event that is being edited stays open, so its changes aren't lost.
+    if (Navigator.canPop(context)) return;
+
+    _editEvent(event);
+  }
 
   void _showToday() {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -68,6 +89,7 @@ class _MyHomePageState() extends State<MyHomePage> {
       isTask: isTask,
       // A task is mostly for a single day
       isAllDay: isTask,
+      reminders: ReminderTimes.getDefaults(isAllDay: isTask),
     );
 
     _showEventForm(eventDraft);
@@ -88,6 +110,7 @@ class _MyHomePageState() extends State<MyHomePage> {
         builder: (context) => EventForm(
           eventStorage: widget.eventStorage,
           eventDraft: eventDraft,
+          reminderScheduler: widget.reminderScheduler,
         ),
       ),
     );
@@ -95,6 +118,7 @@ class _MyHomePageState() extends State<MyHomePage> {
 
   @override
   void dispose() {
+    _openedEvents.cancel();
     _selectedDate.dispose();
     _pageControler.dispose();
     super.dispose();

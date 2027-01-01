@@ -1,0 +1,3 @@
+# The GTK and Flutter headers are only known to the build, so clangd needs one debug build to find them.
+CompileFlags:
+  CompilationDatabase: ../build/linux/x64/debug

@@ -1,8 +1,6 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/events/calendar_event.dart';
-import 'package:monthie/events/event_period.dart';
+import 'package:monthie/events/event_texts.dart';
 
 /// An event's title, time and description next to a bar in its color.
 ///
@@ -14,9 +12,6 @@ class const EventCard({
   required final VoidCallback onTap,
   required final VoidCallback onCompletionToggled,
 }) extends StatelessWidget {
-  static final _day = DateFormat('d MMM');
-  static final _time = DateFormat.Hm();
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -72,9 +67,7 @@ class const EventCard({
                             children: [
                               Flexible(
                                 child: Text(
-                                  event.isTask
-                                      ? _taskText(event)
-                                      : _periodText(event.period),
+                                  EventTexts.describeTimes(event),
                                   style: detailStyle,
                                 ),
                               ),
@@ -139,38 +132,5 @@ class const EventCard({
         ),
       ),
     );
-  }
-
-  static String _taskText(CalendarEvent task) {
-    final period = task.period;
-    final start = period.isAllDay ? 'Any time' : _time.format(period.start);
-    if (!task.hasDueDate) return start;
-
-    final dueDay = period.isAllDay ? period.lastDay : period.end.dayOnly;
-    final due = [
-      if (dueDay != period.firstDay) _day.format(dueDay),
-      if (!period.isAllDay) _time.format(period.end),
-    ].join(' ');
-    if (due.isEmpty) return 'Due this day';
-
-    // Without a time, or when due at its start, only the due date is useful.
-    return period.isAllDay || period.startUtc == period.endUtc
-        ? 'Due $due'
-        : '$start · due $due';
-  }
-
-  static String _periodText(EventPeriod period) {
-    final isOneDay = period.firstDay == period.lastDay;
-
-    return switch (period) {
-      AllDayPeriod() when isOneDay => 'All day',
-      AllDayPeriod(:final firstDay, :final lastDay) =>
-        '${_day.format(firstDay)} – ${_day.format(lastDay)}',
-      TimedPeriod(:final start, :final end) when isOneDay =>
-        '${_time.format(start)} – ${_time.format(end)}',
-      TimedPeriod(:final start, :final end) =>
-        '${_day.format(start)} ${_time.format(start)} – '
-            '${_day.format(end)} ${_time.format(end)}',
-    };
   }
 }

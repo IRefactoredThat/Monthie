@@ -1,8 +1,10 @@
+import 'package:collection/collection.dart';
 import 'package:monthie/calendar/day_only.dart';
 import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/repetition_rule.dart';
+import 'package:monthie/reminders/reminder_times.dart';
 
 enum DraftError() {
   missingTitle,
@@ -25,6 +27,9 @@ typedef _DraftValues = ({
   String description,
   int typeId,
   RepetitionRule? repetition,
+
+  // As sorted text, since == doesn't compare the contents of lists.
+  String reminders,
 });
 
 final class EventDraft({
@@ -46,6 +51,7 @@ final class EventDraft({
   /// Whether this is a task.
   final bool isTask = false,
   this.hasDueDate = false,
+  this.reminders = const [],
 }) {
   String title;
   DateTime start, end;
@@ -61,12 +67,15 @@ final class EventDraft({
   /// Whether a task is due at its [end], which is ignored otherwise.
   bool hasDueDate;
 
+  /// When to remind of the event, in minutes before its start.
+  List<int> reminders;
+
   bool _isAllDay = false;
   bool _endedAtMidnight = false;
   late final _DraftValues _initialValues;
 
   this {
-    setAllDay(isAllDay);
+    _setAllDay(isAllDay);
     _initialValues = _values;
   }
 
@@ -79,6 +88,7 @@ final class EventDraft({
     description: description,
     typeId: typeId,
     repetition: repetition,
+    reminders: (reminders.toList()..sort()).join(','),
   );
 
   /// Whether any value differs from when the draft was created.
@@ -94,6 +104,16 @@ final class EventDraft({
 
   /// Whether the event repeats in another way than before.
   bool get hasNewRepetition => repetition != _initialValues.repetition;
+
+  /// Whether the event reminds at other times than before.
+  bool get hasNewReminders =>
+      hasNewRepetition ||
+      (_isAllDay, start, _values.reminders) !=
+          (
+            _initialValues.isAllDay,
+            _initialValues.start,
+            _initialValues.reminders,
+          );
 
   bool get _endsBeforeStart =>
       _isAllDay ? end.dayOnly.isBefore(start.dayOnly) : end.isBefore(start);
@@ -119,7 +139,24 @@ final class EventDraft({
   bool get isAllDay => _isAllDay;
 
   /// Turns whole days on or off, and keeps the end on the same last day.
+  ///
+  /// Adapts the reminders, or replaces the ones that a new event has by default.
   void setAllDay(bool value) {
+    if (value == _isAllDay) return;
+
+    final hasDefaultReminders =
+        original == null &&
+        const ListEquality<int>().equals(
+          reminders,
+          ReminderTimes.getDefaults(isAllDay: _isAllDay),
+        );
+    reminders = hasDefaultReminders
+        ? ReminderTimes.getDefaults(isAllDay: value)
+        : ReminderTimes.convert(reminders, isAllDay: value);
+    _setAllDay(value);
+  }
+
+  void _setAllDay(bool value) {
     if (value == _isAllDay) return;
     _isAllDay = value;
 
@@ -157,6 +194,7 @@ final class EventDraft({
         ),
         isTask: isTask,
         hasDueDate: isTask && hasDueDate,
+        reminders: reminders,
       ),
     );
   }
@@ -186,6 +224,7 @@ final class EventDraft({
       isAllDay: period.isAllDay,
       isTask: event.isTask,
       hasDueDate: event.hasDueDate,
+      reminders: event.reminders,
     );
   }
 }

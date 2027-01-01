@@ -176,8 +176,8 @@ class const RepetitionSection({
                   runSpacing: 8,
                   children: [
                     for (var day = 1; day <= DateTime.daysPerWeek; day++)
-                      _WeekdayChip(
-                        weekday: day,
+                      OptionChip(
+                        label: RepetitionTexts.shortWeekday(day),
                         isSelected: rule.weekdays.any(
                           (other) => other.weekday == day,
                         ),
@@ -222,30 +222,6 @@ class const RepetitionSection({
             ),
         ],
       ],
-    );
-  }
-}
-
-/// A weekday that looks like the selected day of the calendar when it's chosen.
-class const _WeekdayChip({
-  required final int weekday,
-  required final bool isSelected,
-  required final VoidCallback onTap,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return FilterChip(
-      label: Text(RepetitionTexts.shortWeekday(weekday)),
-      labelStyle: TextStyle(
-        color: isSelected ? colors.onPrimary : colors.onSurfaceVariant,
-      ),
-      backgroundColor: colors.surfaceContainerHigh, // Same as the row.
-      selectedColor: colors.primary,
-      showCheckmark: false, // Would move the other days.
-      selected: isSelected,
-      onSelected: (_) => onTap(),
     );
   }
 }

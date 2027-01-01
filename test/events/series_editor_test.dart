@@ -207,4 +207,20 @@ void main() {
   test('days between two dates ignore daylight saving', () {
     expect(DateTime(2026, 3, 1, 23).daysUntil(DateTime(2026, 4)), 31);
   });
+
+  for (final scope in SeriesScope.values) {
+    test('reminders are changed for $scope', () {
+      final series = createSeries('FREQ=WEEKLY;BYDAY=TU')
+          .copyWith(reminders: [60]);
+      final editor = edit(series, 8)..draft.reminders = [10];
+      final changes = save(editor, scope);
+      expect(changes.last.reminders, [10]);
+      if (scope != .all) expect(changes.first.reminders, [60]);
+
+      final moved = edit(series, 8)
+        ..draft.reminders = [10]
+        ..draft.moveStart(december(9));
+      expect(save(moved, scope).last.reminders, [10]);
+    });
+  }
 }

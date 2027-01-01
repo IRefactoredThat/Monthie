@@ -1,13 +1,14 @@
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _seedColor = Color(0xFF6A5CE0);
+/// The color of the icon, which all others are based on.
+const seedColor = Color(0xFF6A5CE0);
 const _surfaceChroma = 20.0;
 
 /// Creates a Material theme with surfaces in shades of the app's color.
 ThemeData createAppTheme(Brightness brightness) {
   final colors = ColorScheme.fromSeed(
-    seedColor: _seedColor,
+    seedColor: seedColor,
     brightness: brightness,
   );
 
@@ -30,7 +31,7 @@ ThemeData createAppTheme(Brightness brightness) {
 /// Gives a color the hue of the app, but doesn't make it lighter or darker, so
 /// that text on it stays as readable.
 Color _tint(Color color) {
-  final hue = Hct.fromInt(_seedColor.toARGB32()).hue;
+  final hue = Hct.fromInt(seedColor.toARGB32()).hue;
   final tone = Hct.fromInt(color.toARGB32()).tone;
   return Color(Hct.from(hue, _surfaceChroma, tone).toInt());
 }

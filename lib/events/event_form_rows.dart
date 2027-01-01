@@ -180,3 +180,28 @@ class const DateTimeRow({
     );
   }
 }
+
+/// An option that looks like the selected day of the calendar when it's chosen.
+class const OptionChip({
+  super.key,
+  required final String label,
+  required final bool isSelected,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return FilterChip(
+      label: Text(label),
+      labelStyle: TextStyle(
+        color: isSelected ? colors.onPrimary : colors.onSurfaceVariant,
+      ),
+      backgroundColor: colors.surfaceContainerHigh, // Same as the row.
+      selectedColor: colors.primary,
+      showCheckmark: false, // Would move the other options.
+      selected: isSelected,
+      onSelected: (_) => onTap(),
+    );
+  }
+}

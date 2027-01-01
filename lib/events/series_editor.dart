@@ -87,6 +87,7 @@ final class SeriesEditor({
     isTask: edited.isTask,
     hasDueDate: edited.hasDueDate,
     isCompleted: series.completedDays.contains(_day),
+    reminders: edited.reminders,
   );
 
   /// The repeating event from the edited occurrence on, as a new event.
@@ -131,6 +132,7 @@ final class SeriesEditor({
         location: edited.location,
         description: edited.description,
         typeId: edited.typeId,
+        reminders: edited.reminders,
       );
     }
 
@@ -170,6 +172,7 @@ final class SeriesEditor({
         if (repetition != null)
           for (final day in completedDays) day.addDays(movedDayCount),
       ],
+      reminders: edited.reminders,
     ).startOnMatchingDay();
   }
 

@@ -14,7 +14,11 @@ import 'package:monthie/home/event_dots.dart';
 import 'package:monthie/home/home_page.dart';
 import 'package:monthie/home/month_header.dart';
 import 'package:monthie/home/month_view.dart';
+import 'package:monthie/reminders/reminder_notification.dart';
+import 'package:monthie/reminders/reminder_scheduler.dart';
 import 'package:monthie/storage/event_storage.dart';
+
+import '../reminders/fake_notifications.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +27,8 @@ void main() {
   final thisMonth = DateTime(today.year, today.month);
 
   late EventStorage eventStorage;
+  late FakeNotifications notifications;
+  late ReminderScheduler reminderScheduler;
 
   /// Sets the time zone of the device, which tests can't ask for.
   void setTimeZone(String? timeZoneId) => TestDefaultBinaryMessengerBinding
@@ -33,11 +39,18 @@ void main() {
         timeZoneId == null ? null : (_) async => timeZoneId,
       );
 
-  setUp(() {
+  setUp(() async {
     eventStorage = EventStorage(path: ':memory:');
+    notifications = FakeNotifications();
+    reminderScheduler = ReminderScheduler(
+      eventStorage: eventStorage,
+      notifications: notifications,
+    );
+    await reminderScheduler.start();
     setTimeZone('Europe/Berlin');
   });
   tearDown(() {
+    reminderScheduler.dispose();
     eventStorage.dispose();
     setTimeZone(null);
   });
@@ -49,7 +62,11 @@ void main() {
 
   Future<void> pumpHomePage(WidgetTester tester) => tester.pumpWidget(
     MaterialApp(
-      home: MyHomePage(title: 'Calendar', eventStorage: eventStorage),
+      home: MyHomePage(
+        title: 'Calendar',
+        eventStorage: eventStorage,
+        reminderScheduler: reminderScheduler,
+      ),
     ),
   );
 
@@ -412,5 +429,58 @@ void main() {
     await tester.tap(cell(otherDay));
     await tester.pumpAndSettle();
     expect(dotColor(), color);
+  });
+
+  testWidgets('new events and tasks have a reminder', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 1800);
+    addTearDown(tester.view.reset);
+    await pumpHomePage(tester);
+
+    await openNew(tester, 'Event');
+    expect(find.text('1 hour before'), findsOne);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+
+    await openNew(tester, 'Task');
+    expect(find.text('Same day, 09:00'), findsOne);
+  });
+
+  group('tapped notification', () {
+    void tapNotification(CalendarEvent event) =>
+        notifications.open(NotificationPayload.of(event));
+
+    CalendarEvent saveDaily() {
+      final event = CalendarEvent(
+        title: 'Training',
+        period: AllDayPeriod(firstDay: today, lastDay: today),
+        repetition: const RepetitionRule(unit: .day),
+      );
+      eventStorage.saveEvent(event);
+      return event;
+    }
+
+    testWidgets('opens its occurrence', (tester) async {
+      await pumpHomePage(tester);
+      final event = saveDaily();
+      final day = DateTime(today.year, today.month, today.day + 3);
+      tapNotification(event.copyWith(period: event.period.moveTo(day)));
+      await tester.pumpAndSettle();
+
+      final form = tester.widget<EventForm>(find.byType(EventForm));
+      expect(form.eventDraft.title, 'Training');
+      expect(DateUtils.dateOnly(form.eventDraft.start), day);
+    });
+
+    testWidgets('does not replace an open form', (tester) async {
+      await pumpHomePage(tester);
+      await openNew(tester, 'Event');
+      await tester.enterText(find.widgetWithText(TextField, 'Title*'), 'Lunch');
+      tapNotification(saveDaily());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EventForm), findsOne);
+      expect(find.text('Lunch'), findsOne);
+    });
   });
 }
