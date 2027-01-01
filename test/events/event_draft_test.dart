@@ -238,4 +238,66 @@ void main() {
       );
     });
   }
+
+  group('reminders', () {
+    test('of a new event are only a default until they change', () {
+      EventDraft draftWith(List<int> reminders) => EventDraft(
+        start: start,
+        end: end,
+        timeZoneId: 'UTC',
+        reminders: reminders,
+      )..setAllDay(true);
+
+      final withDefault = draftWith([60]);
+      expect(withDefault.reminders, [-540]);
+      expect((withDefault..setAllDay(false)).reminders, [60]);
+
+      final withOther = draftWith([10]);
+      expect(withOther.reminders, [-540]);
+      expect((withOther..setAllDay(true)).reminders, [-540]);
+    });
+
+    test('of a saved event are adapted, also if they are the default', () {
+      final event = CalendarEvent(
+        title: 'Trip',
+        period: AllDayPeriod(firstDay: start, lastDay: end),
+        reminders: const [-540, 900],
+      );
+      final draft = EventDraft.fromEvent(event, 'UTC');
+      expect(draft.reminders, event.reminders);
+
+      draft.setAllDay(false);
+      expect(draft.reminders, [0, Duration.minutesPerDay]);
+    });
+
+    test('only change with the start, the repetition or the times', () {
+      EventDraft edited(void Function(EventDraft) edit) {
+        final draft = EventDraft(
+          start: start,
+          end: end,
+          timeZoneId: 'UTC',
+          reminders: [60, 10],
+        );
+        edit(draft);
+        return draft;
+      }
+
+      for (final edit in <void Function(EventDraft)>[
+        (draft) => draft.title = 'Run',
+        (draft) => draft.end = end.add(const Duration(hours: 1)),
+        (draft) => draft.reminders = [10, 60],
+      ]) {
+        expect(edited(edit).hasNewReminders, isFalse);
+      }
+      expect(edited((draft) => draft.reminders = [10, 60]).hasChanges, isFalse);
+      for (final edit in <void Function(EventDraft)>[
+        (draft) => draft.reminders = [10],
+        (draft) => draft.moveStart(start.subtract(const Duration(hours: 1))),
+        (draft) => draft.repetition = const RepetitionRule(unit: .day),
+      ]) {
+        expect(edited(edit).hasNewReminders, isTrue);
+        expect(edited(edit).hasChanges, isTrue);
+      }
+    });
+  });
 }
