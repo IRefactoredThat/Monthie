@@ -4,6 +4,7 @@ import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/repetition_rule.dart';
+import 'package:monthie/reminders/reminder.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The local database of events and event types.
@@ -13,13 +14,18 @@ final class EventStorage({required String path}) extends ChangeNotifier {
   this {
     // SQLite ignores references between tables otherwise.
     _db.execute('PRAGMA foreign_keys = ON');
+    // A reminder can be snoozed in the background while the app is open.
+    _db.execute('PRAGMA busy_timeout = 5000');
     _migrate();
   }
 
   static const _defaultTypeTitle = 'Personal';
 
-  // Each entry brings the database from the version of its index to the next
-  // one. Append to it to change the tables, and never edit a released entry.
+  // Every change of the tables so far, oldest first. Opening a database runs those
+  // it doesn't have yet, so a new one runs them all.
+  //
+  // To change the tables, add an entry at the end. Never edit a released one, as
+  // databases that already have it don't run it again.
   static const _migrations = [
     '''
     CREATE TABLE event_types (
@@ -55,13 +61,29 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     ALTER TABLE events ADD COLUMN is_completed INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE events ADD COLUMN completed_days TEXT NOT NULL DEFAULT '';
     ''',
+    '''
+    ALTER TABLE events ADD COLUMN reminders TEXT NOT NULL DEFAULT '';
+    CREATE TABLE snoozed_reminders (
+      event_uid TEXT NOT NULL REFERENCES events (uid) ON DELETE CASCADE,
+      occurrence_start_utc INTEGER NOT NULL,
+      due_utc INTEGER NOT NULL,
+      PRIMARY KEY (event_uid, occurrence_start_utc)
+    );
+    ''',
+    '''
+    CREATE TABLE reminder_check (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      checked_utc INTEGER NOT NULL,
+      next_utc INTEGER
+    );
+    ''',
   ];
 
   static const _eventColumns =
       'uid, title, location, description, type_id, '
       'start_utc, end_utc, is_all_day, time_zone_id, '
       'repetition, excluded_days, series_uid, '
-      'is_task, has_due_date, is_completed, completed_days';
+      'is_task, has_due_date, is_completed, completed_days, reminders';
 
   static const _eventTypeColumns = 'id, title, color';
 
@@ -143,9 +165,9 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         uid, title, location, description, type_id,
         start_utc, end_utc, is_all_day, time_zone_id,
         repetition, excluded_days, series_uid,
-        is_task, has_due_date, is_completed, completed_days
+        is_task, has_due_date, is_completed, completed_days, reminders
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (uid) DO UPDATE SET
         title = excluded.title,
         location = excluded.location,
@@ -161,7 +183,8 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         is_task = excluded.is_task,
         has_due_date = excluded.has_due_date,
         is_completed = excluded.is_completed,
-        completed_days = excluded.completed_days
+        completed_days = excluded.completed_days,
+        reminders = excluded.reminders
       RETURNING uid
       ''',
       [
@@ -184,6 +207,7 @@ final class EventStorage({required String path}) extends ChangeNotifier {
         event.hasDueDate,
         event.isCompleted,
         _formatDays(event.completedDays),
+        event.reminders.join(','),
       ],
     );
 
@@ -199,6 +223,82 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     ]);
     notifyListeners();
   }
+
+  /// Every event that has reminders.
+  List<CalendarEvent> getEventsWithReminders() => _db
+      .select("SELECT $_eventColumns FROM events WHERE reminders <> ''")
+      .map(_readEvent)
+      .toList();
+
+  /// The reminders that were snoozed, including those that were shown again since.
+  List<SnoozedReminder> getSnoozedReminders() => _db
+      .select(
+        'SELECT event_uid, occurrence_start_utc, due_utc '
+        'FROM snoozed_reminders',
+      )
+      .map(
+        (row) => SnoozedReminder(
+          eventUid: row['event_uid'] as String,
+          occurrenceStartUtc: _fromSeconds(row['occurrence_start_utc'] as int),
+          dueUtc: _fromSeconds(row['due_utc'] as int),
+        ),
+      )
+      .toList();
+
+  /// Saves a reminder to show again later, at most one for each occurrence.
+  ///
+  /// Does nothing if the event was deleted. This isn't a change of the events, so
+  /// listeners aren't notified.
+  void saveSnoozedReminder(SnoozedReminder reminder) => _db.execute(
+    '''
+    INSERT OR REPLACE INTO snoozed_reminders (
+      event_uid, occurrence_start_utc, due_utc
+    )
+    SELECT uid, ?, ? FROM events WHERE uid = ?
+    ''',
+    [
+      _toSeconds(reminder.occurrenceStartUtc),
+      _toSeconds(reminder.dueUtc),
+      reminder.eventUid,
+    ],
+  );
+
+  /// Deletes a snoozed reminder, unless it was snoozed once more.
+  void deleteSnoozedReminder(SnoozedReminder reminder) => _db.execute(
+    'DELETE FROM snoozed_reminders '
+    'WHERE event_uid = ? AND occurrence_start_utc = ? AND due_utc = ?',
+    [
+      reminder.eventUid,
+      _toSeconds(reminder.occurrenceStartUtc),
+      _toSeconds(reminder.dueUtc),
+    ],
+  );
+
+  /// The last check for due reminders, or `null` if there was none yet.
+  ///
+  /// Only used on Linux, see [ReminderCheck].
+  ReminderCheck? getReminderCheck() => _db
+      .select('SELECT checked_utc, next_utc FROM reminder_check')
+      .map(
+        (row) => ReminderCheck(
+          checkedUtc: _fromSeconds(row['checked_utc'] as int),
+          nextUtc: switch (row['next_utc'] as int?) {
+            null => null,
+            final seconds => _fromSeconds(seconds),
+          },
+        ),
+      )
+      .firstOrNull;
+
+  /// Replaces the last check. See [getReminderCheck].
+  void saveReminderCheck(ReminderCheck check) => _db.execute(
+    'INSERT OR REPLACE INTO reminder_check (id, checked_utc, next_utc) '
+    'VALUES (1, ?, ?)',
+    [
+      _toSeconds(check.checkedUtc),
+      if (check.nextUtc case final nextUtc?) _toSeconds(nextUtc) else null,
+    ],
+  );
 
   /// Every event type, the default one first.
   List<EventType> getEventTypes() => _db
@@ -312,6 +412,10 @@ final class EventStorage({required String path}) extends ChangeNotifier {
     hasDueDate: row['has_due_date'] == 1,
     isCompleted: row['is_completed'] == 1,
     completedDays: _parseDays(row['completed_days'] as String),
+    reminders: [
+      for (final minutes in (row['reminders'] as String).split(','))
+        if (minutes.isNotEmpty) int.parse(minutes),
+    ],
   );
 
   static EventType _readEventType(Row row) => EventType(

@@ -5,6 +5,7 @@ import 'package:monthie/events/calendar_event.dart';
 import 'package:monthie/events/event_period.dart';
 import 'package:monthie/events/event_type.dart';
 import 'package:monthie/events/repetition_rule.dart';
+import 'package:monthie/reminders/reminder.dart';
 import 'package:monthie/storage/event_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -41,6 +42,7 @@ void main() {
     expect(actual?.hasDueDate, expected.hasDueDate);
     expect(actual?.isCompleted, expected.isCompleted);
     expect(actual?.completedDays, expected.completedDays);
+    expect(actual?.reminders, expected.reminders);
   }
 
   CalendarEvent weekly() => allDay(1).copyWith(
@@ -75,6 +77,7 @@ void main() {
         ),
       ),
       allDay(24, 26),
+      allDay(25).copyWith(reminders: [-540, 0, 900]),
       weekly(),
       occurrenceOf(weekly(), 9),
       task().copyWith(isCompleted: true),
@@ -337,6 +340,7 @@ void main() {
     expect(event?.seriesUid, isNull);
     expect(event?.isTask, isFalse);
     expect(event?.completedDays, isEmpty);
+    expect(event?.reminders, isEmpty);
   });
 
   test('events are kept when the database is opened again', () {
@@ -351,5 +355,55 @@ void main() {
     addTearDown(second.dispose);
     expectSame(second.getEvent(uid), event);
     expect(second.getEventTypes(), hasLength(1));
+  });
+
+  test('snoozed reminder is kept when its event changes', () {
+    final event = allDay(22).copyWith(reminders: [0]);
+    storage
+      ..saveEvent(event)
+      ..saveEvent(allDay(23));
+    expect(storage.getEventsWithReminders().single.uid, event.uid);
+
+    SnoozedReminder snooze(int hour) => SnoozedReminder(
+      eventUid: event.uid,
+      occurrenceStartUtc: event.period.startUtc,
+      dueUtc: DateTime.utc(2026, 12, 22, hour),
+    );
+    storage
+      ..saveSnoozedReminder(snooze(9))
+      ..saveSnoozedReminder(snooze(10))
+      ..deleteSnoozedReminder(snooze(9)) // Snoozed once more since.
+      ..saveEvent(event.copyWith(title: 'Updated'));
+
+    final snoozed = storage.getSnoozedReminders().single;
+    expect(snoozed.eventUid, event.uid);
+    expect(snoozed.occurrenceStartUtc, event.period.startUtc);
+    expect(snoozed.dueUtc, DateTime.utc(2026, 12, 22, 10));
+
+    storage.deleteSnoozedReminder(snoozed);
+    expect(storage.getSnoozedReminders(), isEmpty);
+  });
+
+  test('reminders of a saved event can be changed', () {
+    final event = allDay(22).copyWith(reminders: [0]);
+    storage
+      ..saveEvent(event)
+      ..saveEvent(event.copyWith(reminders: [-540, 900]));
+
+    expect(storage.getEvent(event.uid)?.reminders, [-540, 900]);
+  });
+
+  test('only the last reminder check is kept', () {
+    expect(storage.getReminderCheck(), isNull);
+
+    final checkedUtc = DateTime.utc(2026, 12, 22, 9);
+    storage
+      ..saveReminderCheck(
+        ReminderCheck(checkedUtc: checkedUtc, nextUtc: checkedUtc),
+      )
+      ..saveReminderCheck(ReminderCheck(checkedUtc: checkedUtc, nextUtc: null));
+
+    expect(storage.getReminderCheck()?.checkedUtc, checkedUtc);
+    expect(storage.getReminderCheck()?.nextUtc, isNull);
   });
 }
